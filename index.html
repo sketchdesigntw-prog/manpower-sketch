@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="js-focus-visible" data-js-focus-visible="">
+<html lang="zh-TW">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>草圖設計工作室 - 人事薪資與差勤管理系統</title>
 
@@ -9,9 +9,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS CDN (Excel 匯入) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- 內建純前端 PDF 加密引擎（零外部加密套件相依） -->
 
   <style>
-    /* iOS / Safari 專屬優化 */
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -19,12 +19,10 @@
       touch-action: manipulation;
     }
 
-    /* 滑動順暢度優化 */
     .overflow-x-auto, .overflow-y-auto {
       -webkit-overflow-scrolling: touch;
     }
 
-    /* 清除 iOS 原生 input 預設樣式 */
     input[type="date"], input[type="month"], input[type="text"], input[type="password"], input[type="number"], select {
       -webkit-appearance: none;
       appearance: none;
@@ -35,7 +33,6 @@
       appearance: checkbox;
     }
 
-    /* 列印專屬設定 (符合勞基法正式薪資單格式) */
     @media print {
       body * {
         visibility: hidden;
@@ -60,7 +57,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
   <!-- 首頁登入畫面 -->
-  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900 hidden">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5">
       <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
         <div class="bg-indigo-600 text-white p-2.5 rounded-xl font-bold text-xl">草圖</div>
@@ -93,7 +90,7 @@
   </div>
 
   <!-- 主系統畫面（登入後顯示） -->
-  <div id="appShell" class="hidden">
+  <div id="appShell">
 
     <!-- Header / Navigation -->
     <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
@@ -114,9 +111,9 @@
 
         <div class="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end">
           <nav class="flex gap-1 bg-slate-800 p-1 rounded-xl flex-1 md:flex-none overflow-x-auto">
-            <button onclick="switchTab('employees')" id="tab-employees" class="nav-btn flex-1 md:flex-none px-3 py-2 rounded-lg text-xs md:text-sm font-medium transition bg-indigo-600 text-white whitespace-nowrap text-center">員工資料</button>
-            <button onclick="switchTab('attendance')" id="tab-attendance" class="nav-btn flex-1 md:flex-none px-3 py-2 rounded-lg text-xs md:text-sm font-medium transition text-slate-300 hover:text-white whitespace-nowrap text-center">差勤請假</button>
-            <button onclick="switchTab('payroll')" id="tab-payroll" class="nav-btn flex-1 md:flex-none px-3 py-2 rounded-lg text-xs md:text-sm font-medium transition text-slate-300 hover:text-white whitespace-nowrap text-center">薪資發放</button>
+            <button onclick="switchTab('employees')" id="tab-employees" class="nav-btn flex-1 md:flex-none px-3 py-2 rounded-lg text-xs md:text-sm font-medium transition whitespace-nowrap text-center text-slate-300">員工資料</button>
+            <button onclick="switchTab('attendance')" id="tab-attendance" class="nav-btn flex-1 md:flex-none px-3 py-2 rounded-lg text-xs md:text-sm font-medium transition hover:text-white whitespace-nowrap text-center text-slate-300">差勤請假</button>
+            <button onclick="switchTab('payroll')" id="tab-payroll" class="nav-btn flex-1 md:flex-none px-3 py-2 rounded-lg text-xs md:text-sm font-medium transition hover:text-white whitespace-nowrap text-center bg-indigo-600 text-white">薪資發放</button>
           </nav>
 
           <div class="hidden md:flex items-center gap-2 ml-2">
@@ -150,7 +147,7 @@
         </div>
 
         <div class="flex items-center justify-between md:justify-end gap-2 border-t md:border-t-0 pt-2 md:pt-0">
-          <span id="cloudStatus" class="text-xs text-slate-500">雲端狀態：準備中</span>
+          <span id="cloudStatus" class="text-xs text-emerald-600 font-medium">雲端狀態：已同步</span>
           <button onclick="manualSync()" class="bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-xs px-3 py-1.5 rounded-lg transition whitespace-nowrap">
             立即同步
           </button>
@@ -158,7 +155,7 @@
       </div>
 
       <!-- TAB 1: 員工資料管理 -->
-      <section id="sec-employees" class="tab-content space-y-6">
+      <section id="sec-employees" class="tab-content space-y-6 hidden">
         <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm">
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
             <div>
@@ -192,14 +189,14 @@
                   <th class="p-3 text-right">操作</th>
                 </tr>
               </thead>
-              <tbody id="employeeTableBody"><tr><td colspan="9" class="p-6 text-center text-slate-400">當前月份無在職員工資料</td></tr></tbody>
+              <tbody id="employeeTableBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
       <!-- TAB 2: 差勤與請假加班 -->
-      <section id="sec-attendance" class="tab-content hidden space-y-6">
+      <section id="sec-attendance" class="tab-content space-y-6 hidden">
         <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm">
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
             <div>
@@ -228,14 +225,14 @@
                   <th class="p-3 text-right">操作</th>
                 </tr>
               </thead>
-              <tbody id="attendanceTableBody"><tr><td colspan="7" class="p-6 text-center text-slate-400">當前月份無差勤紀錄</td></tr></tbody>
+              <tbody id="attendanceTableBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
       <!-- TAB 3: 薪資計算與發放 -->
-      <section id="sec-payroll" class="tab-content hidden space-y-6">
+      <section id="sec-payroll" class="tab-content space-y-6">
         <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm">
           <div class="flex justify-between items-center mb-6">
             <div>
@@ -287,9 +284,7 @@
               </label>
             </div>
 
-            <div id="payrollStatsSummary" class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <span class="text-xs text-slate-400">請勾選上方欲統計的欄位</span>
-            </div>
+            <div id="payrollStatsSummary" class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3"></div>
           </div>
 
           <div class="overflow-x-auto -mx-4 md:mx-0 px-4 md:px-0">
@@ -307,7 +302,7 @@
                   <th class="p-3 text-right">操作 / 薪資單</th>
                 </tr>
               </thead>
-              <tbody id="payrollTableBody"><tr><td colspan="9" class="p-6 text-center text-slate-400">當前月份無薪資發放對象</td></tr></tbody>
+              <tbody id="payrollTableBody"></tbody>
             </table>
           </div>
         </div>
@@ -355,27 +350,27 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">員工工號</label>
-            <input type="text" id="emp_code" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="text" id="emp_code" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">姓名</label>
-            <input type="text" id="emp_name" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="text" id="emp_name" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">身分證字號</label>
-            <input type="text" id="emp_idCard" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="text" id="emp_idCard" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">出生年月日 (決定生日禮金)</label>
-            <input type="date" id="emp_dob" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="date" id="emp_dob" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">到職日期</label>
-            <input type="date" id="emp_startDate" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="date" id="emp_startDate" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">離職日期 (選填)</label>
@@ -384,31 +379,31 @@
         </div>
         <div>
           <label class="block text-xs font-medium mb-1">銀行帳號</label>
-          <input type="text" id="emp_bankAccount" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          <input type="text" id="emp_bankAccount" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
         </div>
         <div class="grid grid-cols-3 gap-2 md:gap-3">
           <div>
             <label class="block text-[11px] md:text-xs font-medium mb-1">原始底薪</label>
-            <input type="number" id="emp_baseSalary" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" id="emp_baseSalary" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
             <label class="block text-[11px] md:text-xs font-medium mb-1">伙食津貼</label>
-            <input type="number" id="emp_foodAllowance" value="0" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" id="emp_foodAllowance" value="0" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
             <label class="block text-[11px] md:text-xs font-medium mb-1">職務津貼</label>
-            <input type="number" id="emp_dutyAllowance" value="0" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" id="emp_dutyAllowance" value="0" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div>
             <label class="block text-xs font-medium mb-1 text-indigo-900">健保眷屬人數 (人)</label>
-            <input type="number" id="emp_dependentsCount" min="0" max="10" value="0" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" id="emp_dependentsCount" min="0" max="10" value="0" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
             <span class="text-[10px] text-slate-400">最多計3人費率</span>
           </div>
           <div>
             <label class="block text-xs font-medium mb-1 text-indigo-900">勞退自提比例 (%)</label>
-            <input type="number" id="emp_pensionSelfRate" min="0" max="6" step="0.5" value="0" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" id="emp_pensionSelfRate" min="0" max="6" step="0.5" value="0" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
             <span class="text-[10px] text-slate-400">0%~6% (支援破月)</span>
           </div>
         </div>
@@ -425,7 +420,7 @@
     <div class="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 class="text-base md:text-lg font-bold text-slate-800" id="bonusModalTitle">後台津貼、補助與獎金設定</h3>
-        <button onclick="addBonusItemRow()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg transition">+ 新增項目</button>
+        <button type="button" onclick="addBonusItemRow()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg transition">+ 新增項目</button>
       </div>
 
       <form id="bonusForm" onsubmit="saveMonthlyBonuses(event)" class="space-y-4 text-xs md:text-sm">
@@ -450,16 +445,16 @@
         <input type="hidden" id="att_id">
         <div>
           <label class="block text-xs font-medium mb-1">選擇員工</label>
-          <select id="att_empId" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
+          <select id="att_empId" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">日期</label>
-            <input type="date" id="att_date" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="date" id="att_date" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">類別</label>
-            <select id="att_category" onchange="toggleAttSubtype()" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <select id="att_category" onchange="toggleAttSubtype()" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
               <option value="leave">請假</option>
               <option value="overtime">加班</option>
             </select>
@@ -468,11 +463,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">假別 / 加班類型</label>
-            <select id="att_type" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
+            <select id="att_type" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">時數 (小時)</label>
-            <input type="number" step="0.5" id="att_hours" required="" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" step="0.5" id="att_hours" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
         <div>
@@ -490,11 +485,15 @@
   <!-- modal: 薪資單明細與列印 -->
   <div id="payslipModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-3 md:p-4 z-50">
     <div class="bg-white rounded-xl max-w-2xl w-full p-5 shadow-xl space-y-4 md:space-y-6 max-h-[95vh] overflow-y-auto">
-      <div class="flex justify-between items-center no-print border-b pb-3">
-        <h3 class="text-base md:text-lg font-bold text-slate-800">正式薪資發放明細單</h3>
-        <div class="flex gap-2">
-          <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition">列印 / 存 PDF</button>
-          <button onclick="closePayslipModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs md:text-sm px-3 py-1.5 rounded-lg transition">關閉</button>
+      <div class="flex flex-wrap justify-between items-center gap-2 no-print border-b pb-3">
+        <div>
+          <h3 class="text-base md:text-lg font-bold text-slate-800">正式薪資發放明細單</h3>
+          <p id="ps_pdfPwdHint" class="text-[11px] text-indigo-700 font-medium mt-0.5">加密 PDF 預設密碼：身分證字號</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnExportEncryptedPdf" type="button" onclick="exportEncryptedPayslipPDF()" class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition font-semibold">匯出加密 PDF</button>
+          <button type="button" onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition">列印 / 存 PDF</button>
+          <button type="button" onclick="closePayslipModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs md:text-sm px-3 py-1.5 rounded-lg transition">關閉</button>
         </div>
       </div>
 
@@ -567,10 +566,19 @@
     let authConfig = { ...DEFAULT_AUTH };
     let isLoggedIn = false;
 
+    const INITIAL_SNAPSHOT_EMPLOYEES = [
+      { id: '1795068579683', code: 'T701', name: '戴葳葳', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795068624710', code: 'T801', name: '姚芳庭', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795068927365', code: 'T1102', name: '陳以恩', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795069020670', code: 'T1015', name: '陳昱華', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6 },
+      { id: '1795415310601', code: 'T1123', name: '徐巧伊', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6 }
+    ];
+
     let employees = [];
     let attendance = [];
     let monthlyBonuses = {};
     let currentMonthPayrollRows = [];
+    let currentPayslipContext = null;
 
     const defaultBonusTypes = [
       '伙食津貼', '職務津貼', '交通津貼', '全勤獎金', '三節禮金',
@@ -712,10 +720,7 @@
       if (savedEmp) {
         employees = JSON.parse(savedEmp);
       } else {
-        employees = [
-          { id: '1', code: 'T20260701', name: '王小明', idCard: 'A123456789', dob: '1992-05-15', startDate: '2024-03-01', resignationDate: '', bankAccount: '004-123456789012', baseSalary: 38000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 1, pensionSelfRate: 6 },
-          { id: '2', code: 'T20260702', name: '李美華', idCard: 'B223456789', dob: '1995-09-20', startDate: '2026-09-01', resignationDate: '', bankAccount: '822-987654321098', baseSalary: 35000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 }
-        ];
+        employees = INITIAL_SNAPSHOT_EMPLOYEES.map(e => ({ ...e }));
         localStorage.setItem('draft_employees', JSON.stringify(employees));
       }
 
@@ -723,7 +728,18 @@
         attendance = JSON.parse(savedAtt);
       } else {
         attendance = [
-          { id: '101', empId: '1', date: '2026-10-10', category: 'leave', type: 'personal', hours: 8, note: '家中有事' }
+          { id: '1795690967067', empId: '1795069020670', date: '2026-11-09', category: 'leave', type: 'menstrual', hours: 8, note: '' },
+          { id: '1795691030079', empId: '1795068927365', date: '2026-11-13', category: 'leave', type: 'personal', hours: 8, note: '' },
+          { id: '1795691096589', empId: '1795068624710', date: '2026-11-09', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
+          { id: '1795691209077', empId: '1795068624710', date: '2026-11-10', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
+          { id: '1795691242062', empId: '1795068579683', date: '2026-11-10', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
+          { id: '1795691271077', empId: '1795068624710', date: '2026-11-11', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691308865', empId: '1795068579683', date: '2026-11-11', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691387120', empId: '1795068579683', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691414278', empId: '1795068624710', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691436193', empId: '1795068927365', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 2.5, note: '' },
+          { id: '1795692204030', empId: '1795069020670', date: '2026-11-02', category: 'leave', type: 'sick', hours: 8, note: '扣抵10/28病假' },
+          { id: '1795694986182', empId: '1795069020670', date: '2026-11-21', category: 'overtime', type: 'restday', hours: 2, note: '' }
         ];
         localStorage.setItem('draft_attendance', JSON.stringify(attendance));
       }
@@ -1420,7 +1436,7 @@
       }
     }
 
-    // --- Excel 匯入 (依圖片 A~K 欄結構精準對應) ---
+    // --- Excel 匯入 ---
     function handleExcelImport(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1637,15 +1653,45 @@
       const totalDeduction = leaveDeduction + ins.laborIns + ins.healthIns + ins.pensionSelf;
       const netPay = totalGross - totalDeduction;
 
+      const rawIdCard = (emp.idCard || '').trim();
+      currentPayslipContext = {
+        emp,
+        currentMonth,
+        pdfPassword: rawIdCard || '0000',
+        summary: {
+          adjustedSalaryText: `${adjustedSalary.toLocaleString()}${serviceInfo.isPartial ? ` (${serviceInfo.statusText})` : ''}`,
+          foodText: food.toLocaleString(),
+          dutyText: duty.toLocaleString(),
+          bonusList,
+          overtimePayText: overtimePay.toLocaleString(),
+          totalGrossText: totalGross.toLocaleString(),
+          leaveDeductionText: `- ${leaveDeduction.toLocaleString()}`,
+          laborInsText: `- ${ins.laborIns.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`,
+          healthInsLabel: `健保費自負額 ${ins.depCount > 0 ? `(含眷屬 ${ins.depCount} 人)` : ''}`,
+          healthInsText: `- ${ins.healthIns.toLocaleString()}`,
+          pensionSelfLabel: `勞工退休金自願提繳 (${ins.pensionRatePercent}%)`,
+          pensionSelfText: `- ${ins.pensionSelf.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`,
+          totalDeductionText: `- ${totalDeduction.toLocaleString()}`,
+          netPayText: `NT$ ${netPay.toLocaleString()}`
+        }
+      };
+
+      const pwdHintEl = document.getElementById('ps_pdfPwdHint');
+      if (pwdHintEl) {
+        pwdHintEl.textContent = rawIdCard
+          ? `加密 PDF 預設密碼：身分證字號（${rawIdCard}）`
+          : '加密 PDF 預設密碼：未填寫身分證字號，改用預設 0000';
+      }
+
       document.getElementById('ps_payPeriod').innerText = `計薪年月：${currentMonth}`;
       document.getElementById('ps_empCode').innerText = emp.code;
       document.getElementById('ps_empName').innerText = emp.name;
       document.getElementById('ps_idCard').innerText = maskText(emp.idCard, 'idCard');
       document.getElementById('ps_bankAccount').innerText = maskText(emp.bankAccount, 'bank');
 
-      document.getElementById('ps_baseSalary').innerText = `${adjustedSalary.toLocaleString()}${serviceInfo.isPartial ? ` (${serviceInfo.statusText})` : ''}`;
-      document.getElementById('ps_foodAllowance').innerText = food.toLocaleString();
-      document.getElementById('ps_dutyAllowance').innerText = duty.toLocaleString();
+      document.getElementById('ps_baseSalary').innerText = currentPayslipContext.summary.adjustedSalaryText;
+      document.getElementById('ps_foodAllowance').innerText = currentPayslipContext.summary.foodText;
+      document.getElementById('ps_dutyAllowance').innerText = currentPayslipContext.summary.dutyText;
 
       const dynContainer = document.getElementById('ps_dynamicBonusesContainer');
       dynContainer.innerHTML = '';
@@ -1657,28 +1703,598 @@
         dynContainer.innerHTML = `<div class="flex justify-between text-slate-400"><span>各項津貼與獎金</span><span>0</span></div>`;
       }
 
-      document.getElementById('ps_overtimePay').innerText = overtimePay.toLocaleString();
-      document.getElementById('ps_totalGross').innerText = totalGross.toLocaleString();
+      document.getElementById('ps_overtimePay').innerText = currentPayslipContext.summary.overtimePayText;
+      document.getElementById('ps_totalGross').innerText = currentPayslipContext.summary.totalGrossText;
 
-      document.getElementById('ps_leaveDeduction').innerText = `- ${leaveDeduction.toLocaleString()}`;
-      document.getElementById('ps_laborIns').innerText = `- ${ins.laborIns.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`;
+      document.getElementById('ps_leaveDeduction').innerText = currentPayslipContext.summary.leaveDeductionText;
+      document.getElementById('ps_laborIns').innerText = currentPayslipContext.summary.laborInsText;
 
-      document.getElementById('ps_healthInsLabel').innerText = `健保費自負額 ${ins.depCount > 0 ? `(含眷屬 ${ins.depCount} 人)` : ''}`;
-      document.getElementById('ps_healthIns').innerText = `- ${ins.healthIns.toLocaleString()}`;
+      document.getElementById('ps_healthInsLabel').innerText = currentPayslipContext.summary.healthInsLabel;
+      document.getElementById('ps_healthIns').innerText = currentPayslipContext.summary.healthInsText;
 
-      document.getElementById('ps_pensionSelfLabel').innerText = `勞工退休金自願提繳 (${ins.pensionRatePercent}%)`;
-      document.getElementById('ps_pensionSelf').innerText = `- ${ins.pensionSelf.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`;
+      document.getElementById('ps_pensionSelfLabel').innerText = currentPayslipContext.summary.pensionSelfLabel;
+      document.getElementById('ps_pensionSelf').innerText = currentPayslipContext.summary.pensionSelfText;
 
-      document.getElementById('ps_totalDeduction').innerText = `- ${totalDeduction.toLocaleString()}`;
-      document.getElementById('ps_netPay').innerText = `NT$ ${netPay.toLocaleString()}`;
+      document.getElementById('ps_totalDeduction').innerText = currentPayslipContext.summary.totalDeductionText;
+      document.getElementById('ps_netPay').innerText = currentPayslipContext.summary.netPayText;
 
       document.getElementById('payslipModal').classList.remove('hidden');
       document.getElementById('payslipModal').classList.add('flex');
     }
 
     function closePayslipModal() {
+      currentPayslipContext = null;
       document.getElementById('payslipModal').classList.remove('flex');
       document.getElementById('payslipModal').classList.add('hidden');
+    }
+
+    // --- 自動加密匯出 PDF 薪資單（預設密碼為身分證字號） ---
+    function renderPayslipToCanvas(ctxData) {
+      const { emp, currentMonth, summary } = ctxData;
+      const scale = 2;
+      const width = 794;
+      const height = 1123;
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      const padX = 48;
+      let y = 54;
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('草圖設計工作室', width / 2, y);
+      y += 26;
+
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 14px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillText('員工薪資發放明細單 (符合勞基法第 23 條規定)', width / 2, y);
+      y += 20;
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillText(`計薪年月：${currentMonth}`, width / 2, y);
+      y += 18;
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(width - padX, y);
+      ctx.stroke();
+      y += 20;
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(padX, y, width - padX * 2, 74);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(padX, y, width - padX * 2, 74);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '12px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      const colLeftX = padX + 16;
+      const colRightX = width / 2 + 12;
+
+      ctx.fillText(`員工工號：${emp.code || ''}`, colLeftX, y + 26);
+      ctx.fillText(`員工姓名：${emp.name || ''}`, colRightX, y + 26);
+      ctx.fillText(`身分證字號：${emp.idCard || ''}`, colLeftX, y + 52);
+      ctx.fillText(`匯款銀行帳號：${emp.bankAccount || ''}`, colRightX, y + 52);
+      y += 96;
+
+      const boxGap = 20;
+      const boxW = (width - padX * 2 - boxGap) / 2;
+      const boxH = Math.max(340, 140 + (summary.bonusList ? summary.bonusList.length : 1) * 24);
+      const leftBoxX = padX;
+      const rightBoxX = padX + boxW + boxGap;
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(leftBoxX, y, boxW, boxH);
+      ctx.strokeRect(rightBoxX, y, boxW, boxH);
+
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 13px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillText('應給付項目 (+)', leftBoxX + 14, y + 24);
+      ctx.textAlign = 'right';
+      ctx.fillText('金額 (NTD)', leftBoxX + boxW - 14, y + 24);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillText('應扣除項目 (-)', rightBoxX + 14, y + 24);
+      ctx.textAlign = 'right';
+      ctx.fillText('金額 (NTD)', rightBoxX + boxW - 14, y + 24);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(leftBoxX + 12, y + 34);
+      ctx.lineTo(leftBoxX + boxW - 12, y + 34);
+      ctx.moveTo(rightBoxX + 12, y + 34);
+      ctx.lineTo(rightBoxX + boxW - 12, y + 34);
+      ctx.stroke();
+
+      let ly = y + 56;
+      const drawRow = (bx, bw, label, val, color = '#1e293b', bold = false) => {
+        ctx.font = `${bold ? 'bold ' : ''}12px "Microsoft JhengHei", "PingFang TC", sans-serif`;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.fillText(label, bx + 14, ly);
+        ctx.textAlign = 'right';
+        ctx.fillText(String(val), bx + bw - 14, ly);
+        ly += 24;
+      };
+
+      drawRow(leftBoxX, boxW, '本薪 / 底薪 (含半年調薪)', summary.adjustedSalaryText);
+      drawRow(leftBoxX, boxW, '基本伙食津貼', summary.foodText);
+      drawRow(leftBoxX, boxW, '基本職務津貼', summary.dutyText);
+      if (summary.bonusList && summary.bonusList.length > 0) {
+        summary.bonusList.forEach(b => {
+          drawRow(leftBoxX, boxW, b.name, Number(b.amount).toLocaleString());
+        });
+      } else {
+        drawRow(leftBoxX, boxW, '各項津貼與獎金', '0', '#94a3b8');
+      }
+      drawRow(leftBoxX, boxW, '加班費合計', summary.overtimePayText);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(leftBoxX + 12, y + boxH - 42);
+      ctx.lineTo(leftBoxX + boxW - 12, y + boxH - 42);
+      ctx.stroke();
+      ctx.font = 'bold 13px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.fillText('應給付總額', leftBoxX + 14, y + boxH - 18);
+      ctx.textAlign = 'right';
+      ctx.fillText(summary.totalGrossText, leftBoxX + boxW - 14, y + boxH - 18);
+
+      ly = y + 56;
+      drawRow(rightBoxX, boxW, '請假扣款 (事/病/生理假)', summary.leaveDeductionText);
+      drawRow(rightBoxX, boxW, '勞保費自負額', summary.laborInsText);
+      drawRow(rightBoxX, boxW, summary.healthInsLabel, summary.healthInsText);
+      drawRow(rightBoxX, boxW, summary.pensionSelfLabel, summary.pensionSelfText);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(rightBoxX + 12, y + boxH - 42);
+      ctx.lineTo(rightBoxX + boxW - 12, y + boxH - 42);
+      ctx.stroke();
+      ctx.font = 'bold 13px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.fillText('扣除總額', rightBoxX + 14, y + boxH - 18);
+      ctx.textAlign = 'right';
+      ctx.fillText(summary.totalDeductionText, rightBoxX + boxW - 14, y + boxH - 18);
+
+      y += boxH + 22;
+
+      ctx.fillStyle = '#eef2ff';
+      ctx.fillRect(padX, y, width - padX * 2, 52);
+      ctx.strokeStyle = '#c7d2fe';
+      ctx.strokeRect(padX, y, width - padX * 2, 52);
+
+      ctx.fillStyle = '#312e81';
+      ctx.font = 'bold 15px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('實領金額 (NET PAY)：', padX + 18, y + 32);
+      ctx.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(summary.netPayText, width - padX - 18, y + 33);
+      y += 74;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(width - padX, y);
+      ctx.stroke();
+      y += 20;
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。', padX, y);
+      y += 18;
+      ctx.fillText('新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費依規定按月全額計收。', padX, y);
+
+      return canvas;
+    }
+
+    // --- 純前端 MD5 / RC4 / PDF 1.5 標準密碼加密引擎 (ISO 32000-1 Revision 3, 128-bit RC4) ---
+    function md5Bytes(inputBytes) {
+      function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
+      function add32(a, b) { return (a + b) >>> 0; }
+
+      const origLen = inputBytes.length;
+      const bitLenHi = Math.floor((origLen * 8) / 0x100000000);
+      const bitLenLo = (origLen * 8) >>> 0;
+
+      const withOne = new Uint8Array(origLen + 1);
+      withOne.set(inputBytes, 0);
+      withOne[origLen] = 0x80;
+
+      const mod = withOne.length % 64;
+      const padZeroCount = (mod <= 56) ? (56 - mod) : (64 - mod + 56);
+      const totalLen = withOne.length + padZeroCount + 8;
+      const msg = new Uint8Array(totalLen);
+      msg.set(withOne, 0);
+
+      const view = new DataView(msg.buffer);
+      view.setUint32(totalLen - 8, bitLenLo, true);
+      view.setUint32(totalLen - 4, bitLenHi, true);
+
+      const K = new Uint32Array([
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+        0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+        0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+        0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+        0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+        0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+        0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+        0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+        0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+      ]);
+
+      const S = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+      ];
+
+      let h0 = 0x67452301;
+      let h1 = 0xefcdab89;
+      let h2 = 0x98badcfe;
+      let h3 = 0x10325476;
+
+      const W = new Uint32Array(16);
+
+      for (let offset = 0; offset < totalLen; offset += 64) {
+        for (let i = 0; i < 16; i++) {
+          W[i] = view.getUint32(offset + i * 4, true);
+        }
+
+        let a = h0, b = h1, c = h2, d = h3;
+
+        for (let i = 0; i < 64; i++) {
+          let f, g;
+          if (i < 16) {
+            f = ((b & c) | ((~b) & d)) >>> 0;
+            g = i;
+          } else if (i < 32) {
+            f = ((d & b) | ((~d) & c)) >>> 0;
+            g = (5 * i + 1) % 16;
+          } else if (i < 48) {
+            f = (b ^ c ^ d) >>> 0;
+            g = (3 * i + 5) % 16;
+          } else {
+            f = (c ^ (b | (~d))) >>> 0;
+            g = (7 * i) % 16;
+          }
+          const temp = d;
+          d = c;
+          c = b;
+          const sum = add32(add32(add32(a, f), K[i]), W[g]);
+          b = add32(b, rotl(sum, S[i]));
+          a = temp;
+        }
+
+        h0 = add32(h0, a);
+        h1 = add32(h1, b);
+        h2 = add32(h2, c);
+        h3 = add32(h3, d);
+      }
+
+      const out = new Uint8Array(16);
+      const outView = new DataView(out.buffer);
+      outView.setUint32(0, h0, true);
+      outView.setUint32(4, h1, true);
+      outView.setUint32(8, h2, true);
+      outView.setUint32(12, h3, true);
+      return out;
+    }
+
+    function rc4Crypt(keyBytes, dataBytes) {
+      const S = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) S[i] = i;
+      let j = 0;
+      for (let i = 0; i < 256; i++) {
+        j = (j + S[i] + keyBytes[i % keyBytes.length]) & 0xff;
+        const tmp = S[i]; S[i] = S[j]; S[j] = tmp;
+      }
+      let i = 0; j = 0;
+      const out = new Uint8Array(dataBytes.length);
+      for (let k = 0; k < dataBytes.length; k++) {
+        i = (i + 1) & 0xff;
+        j = (j + S[i]) & 0xff;
+        const tmp = S[i]; S[i] = S[j]; S[j] = tmp;
+        out[k] = dataBytes[k] ^ S[(S[i] + S[j]) & 0xff];
+      }
+      return out;
+    }
+
+    function xorBytesWithScalar(bytes, scalar) {
+      const out = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) {
+        out[i] = bytes[i] ^ scalar;
+      }
+      return out;
+    }
+
+    function concatBytes(arrays) {
+      const total = arrays.reduce((s, a) => s + a.length, 0);
+      const out = new Uint8Array(total);
+      let pos = 0;
+      for (const a of arrays) {
+        out.set(a, pos);
+        pos += a.length;
+      }
+      return out;
+    }
+
+    function latin1Bytes(str) {
+      const out = new Uint8Array(str.length);
+      for (let i = 0; i < str.length; i++) {
+        out[i] = str.charCodeAt(i) & 0xff;
+      }
+      return out;
+    }
+
+    function pdfLiteralHex(bytes) {
+      let hex = '';
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, '0');
+      }
+      return '<' + hex + '>';
+    }
+
+    // PDF Standard Security Handler Revision 3 (V=2, R=3, 128-bit RC4) per ISO 32000-1 Section 7.6.3.3
+    function buildEncryptedPdfBytes(jpegBytes, imgWidth, imgHeight, pageWidth, pageHeight, userPasswordStr, ownerPasswordStr) {
+      const PAD = new Uint8Array([
+        0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08,
+        0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a
+      ]);
+
+      function makePaddedPassword(pwd) {
+        const raw = latin1Bytes(String(pwd || ''));
+        const out = new Uint8Array(32);
+        const copyLen = Math.min(32, raw.length);
+        out.set(raw.subarray(0, copyLen), 0);
+        if (copyLen < 32) {
+          out.set(PAD.subarray(0, 32 - copyLen), copyLen);
+        }
+        return out;
+      }
+
+      const fileId = md5Bytes(concatBytes([
+        latin1Bytes(String(Date.now()) + '_' + String(Math.random())),
+        jpegBytes.subarray(0, Math.min(256, jpegBytes.length))
+      ]));
+
+      // Revision 3 permissions: bits 1..2 reserved (0), bit 3 (4) = print, bit 4 (8) = modify,
+      // bit 5 (16) = copy, bit 6 (32) = annotate, bit 9 (256) = fill forms, bit 10 (512) = extract, bit 11 (1024) = assemble
+      // Allow printing (4) + content accessibility (512) -> 0xfffff0c4 (-3900 in signed 32-bit int)
+      const permSigned = -3900;
+      const permBytes = new Uint8Array(4);
+      new DataView(permBytes.buffer).setInt32(0, permSigned, true);
+
+      const keyLenBytes = 16; // 128 bits
+
+      // Algorithm 3: Computing the encryption key (Revision 3)
+      function computeEncryptionKey(paddedPwd, oBytes) {
+        let digest = md5Bytes(concatBytes([paddedPwd, oBytes, permBytes, fileId]));
+        for (let i = 0; i < 50; i++) {
+          digest = md5Bytes(digest.subarray(0, keyLenBytes));
+        }
+        return digest.subarray(0, keyLenBytes);
+      }
+
+      // Algorithm 2: Computing the O entry (Revision 3)
+      const actualOwnerPwd = (ownerPasswordStr && String(ownerPasswordStr).length > 0)
+        ? String(ownerPasswordStr)
+        : String(userPasswordStr);
+      const paddedOwner = makePaddedPassword(actualOwnerPwd);
+      let ownerHash = md5Bytes(paddedOwner);
+      for (let i = 0; i < 50; i++) {
+        ownerHash = md5Bytes(ownerHash.subarray(0, keyLenBytes));
+      }
+      const ownerKey = ownerHash.subarray(0, keyLenBytes);
+
+      const paddedUser = makePaddedPassword(userPasswordStr);
+      let oVal = rc4Crypt(ownerKey, paddedUser);
+      for (let i = 1; i <= 19; i++) {
+        oVal = rc4Crypt(xorBytesWithScalar(ownerKey, i), oVal);
+      }
+
+      const encKey = computeEncryptionKey(paddedUser, oVal);
+
+      // Algorithm 5: Computing the U entry (Revision 3)
+      const uInitialHash = md5Bytes(concatBytes([PAD, fileId]));
+      let uVal = rc4Crypt(encKey, uInitialHash);
+      for (let i = 1; i <= 19; i++) {
+        uVal = rc4Crypt(xorBytesWithScalar(encKey, i), uVal);
+      }
+      const uFull = new Uint8Array(32);
+      uFull.set(uVal, 0);
+      // 16 arbitrary bytes (we use PAD[0..15] for deterministic validity)
+      uFull.set(PAD.subarray(0, 16), 16);
+
+      // Algorithm 1: Encrypting data per object (Revision 3: key length = min(n + 5, 16) = 16)
+      function objectKey(objNum, genNum) {
+        const objBytes = new Uint8Array([objNum & 0xff, (objNum >>> 8) & 0xff, (objNum >>> 16) & 0xff]);
+        const genBytes = new Uint8Array([genNum & 0xff, (genNum >>> 8) & 0xff]);
+        return md5Bytes(concatBytes([encKey, objBytes, genBytes])).subarray(0, keyLenBytes);
+      }
+
+      function encryptStreamForObj(bytes, objNum, genNum) {
+        const k = objectKey(objNum, genNum);
+        return rc4Crypt(k, bytes);
+      }
+
+      const contentStreamRaw = latin1Bytes(`q ${pageWidth.toFixed(2)} 0 0 ${pageHeight.toFixed(2)} 0 0 cm /Im1 Do Q
+`);
+      const contentStreamEnc = encryptStreamForObj(contentStreamRaw, 4, 0);
+      const imageStreamEnc = encryptStreamForObj(jpegBytes, 5, 0);
+
+      const objs = [];
+      objs[1] = latin1Bytes(`1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+`);
+      objs[2] = latin1Bytes(`2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+`);
+      objs[3] = latin1Bytes(
+        `3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth.toFixed(2)} ${pageHeight.toFixed(2)}] ` +
+        `/Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+`
+      );
+      objs[4] = concatBytes([
+        latin1Bytes(`4 0 obj
+<< /Length ${contentStreamEnc.length} >>
+stream
+`),
+        contentStreamEnc,
+        latin1Bytes(`
+endstream
+endobj
+`)
+      ]);
+      objs[5] = concatBytes([
+        latin1Bytes(
+          `5 0 obj
+<< /Type /XObject /Subtype /Image /Width ${imgWidth} /Height ${imgHeight} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageStreamEnc.length} >>
+stream
+`
+        ),
+        imageStreamEnc,
+        latin1Bytes(`
+endstream
+endobj
+`)
+      ]);
+      objs[6] = latin1Bytes(
+        `6 0 obj
+<< /Filter /Standard /V 2 /R 3 /Length 128 ` +
+        `/O ${pdfLiteralHex(oVal)} /U ${pdfLiteralHex(uFull)} /P ${permSigned} >>
+endobj
+`
+      );
+
+      const header = latin1Bytes(`%PDF-1.5
+%âãÏÓ
+`);
+      const chunks = [header];
+      const offsets = [0];
+      let currentOffset = header.length;
+
+      for (let id = 1; id <= 6; id++) {
+        offsets[id] = currentOffset;
+        chunks.push(objs[id]);
+        currentOffset += objs[id].length;
+      }
+
+      const xrefOffset = currentOffset;
+      let xrefStr = `xref
+0 7
+0000000000 65535 f 
+`;
+      for (let id = 1; id <= 6; id++) {
+        xrefStr += `${String(offsets[id]).padStart(10, '0')} 00000 n 
+`;
+      }
+
+      const idHex = pdfLiteralHex(fileId);
+      const trailerStr =
+        `trailer
+<< /Size 7 /Root 1 0 R /Encrypt 6 0 R /ID [${idHex} ${idHex}] >>
+` +
+        `startxref
+${xrefOffset}
+%%EOF
+`;
+
+      chunks.push(latin1Bytes(xrefStr + trailerStr));
+      return concatBytes(chunks);
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const binary = atob(base64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function exportEncryptedPayslipPDF() {
+      if (!currentPayslipContext) return;
+
+      const btn = document.getElementById('btnExportEncryptedPdf');
+      const originalText = btn ? btn.textContent : '匯出加密 PDF';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '加密產生中...';
+      }
+
+      try {
+        const { emp, currentMonth, pdfPassword } = currentPayslipContext;
+        const canvas = renderPayslipToCanvas(currentPayslipContext);
+        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        const jpegBytes = dataUrlToUint8Array(jpegDataUrl);
+
+        const cleanUserPwd = String(pdfPassword || '0000').trim();
+        const ownerPwd = cleanUserPwd;
+
+        const pdfBytes = buildEncryptedPdfBytes(
+          jpegBytes,
+          canvas.width,
+          canvas.height,
+          595.28,
+          841.89,
+          cleanUserPwd,
+          ownerPwd
+        );
+
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        const safeName = (emp.name || '員工').replace(/[\\/:*?"<>|]/g, '_');
+        a.href = url;
+        a.download = `${currentMonth}_${safeName}_薪資單(加密).pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        alert(`已匯出加密 PDF 薪資單！\n檔案：${currentMonth}_${safeName}_薪資單(加密).pdf\n開啟密碼（身分證字號）：${cleanUserPwd}`);
+      } catch (err) {
+        console.error('匯出加密 PDF 失敗：', err);
+        alert('匯出加密 PDF 時發生錯誤：' + (err && err.message ? err.message : err));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
     }
   </script>
 </body>
