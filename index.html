@@ -7,7 +7,7 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS CDN (Excel 匯入) -->
+  <!-- SheetJS CDN (Excel 匯入/匯出) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <!-- 內建純前端 PDF 加密引擎（零外部加密套件相依） -->
 
@@ -23,7 +23,7 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    input[type="date"], input[type="month"], input[type="text"], input[type="password"], input[type="number"], select {
+    input[type="date"], input[type="month"], input[type="text"], input[type="password"], input[type="number"], input[type="email"], select {
       -webkit-appearance: none;
       appearance: none;
     }
@@ -160,7 +160,7 @@
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
             <div>
               <h2 class="text-base md:text-lg font-bold text-slate-800">員工基本資料名冊</h2>
-              <p class="text-[11px] md:text-xs text-slate-500">自動支援每半年調薪 1.5%、新進/離職按日計算、健保眷屬與勞退自提（支援破月計算）</p>
+              <p class="text-[11px] md:text-xs text-slate-500">自動支援每半年調薪 1.5%、新進/離職按日計算、健保依月底在保扣繳與勞退自提（支援破月計算）</p>
             </div>
             <div class="flex flex-wrap gap-2 w-full md:w-auto">
               <button onclick="resetToDefaultData()" class="flex-1 md:flex-none bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs md:text-sm px-3 py-2 rounded-lg transition text-center">
@@ -178,7 +178,7 @@
             <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[700px]">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <th class="p-3">工號/姓名</th>
+                  <th class="p-3">工號/姓名/E-MAIL</th>
                   <th class="p-3">身分證/生日</th>
                   <th class="p-3">到職/離職日/年資</th>
                   <th class="p-3">銀行帳號</th>
@@ -234,10 +234,18 @@
       <!-- TAB 3: 薪資計算與發放 -->
       <section id="sec-payroll" class="tab-content space-y-6">
         <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm">
-          <div class="flex justify-between items-center mb-6">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
             <div>
               <h2 class="text-base md:text-lg font-bold text-slate-800">月薪資彙整與發放表</h2>
               <p class="text-[11px] md:text-xs text-slate-500">自動結算：底薪 + 壽星生日禮金 + 後台津貼/獎金 + 加班費 - 請假扣款 - 勞健保 - 勞退自提</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto no-print">
+              <button type="button" onclick="toggleAllPayrollSelection(true)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition">全選員工</button>
+              <button type="button" onclick="toggleAllPayrollSelection(false)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition">取消全選</button>
+              <button type="button" onclick="openTransferExportModal()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs md:text-sm px-4 py-2 rounded-lg font-semibold transition flex items-center justify-center gap-1.5">
+                <span>匯出所選員工 Excel</span>
+                <span id="selectedPayrollCountBadge" class="bg-emerald-800/70 px-1.5 py-0.5 rounded text-[11px]">0人</span>
+              </button>
             </div>
           </div>
 
@@ -288,9 +296,12 @@
           </div>
 
           <div class="overflow-x-auto -mx-4 md:mx-0 px-4 md:px-0">
-            <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[750px]">
+            <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[780px]">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <th class="p-3 w-10 text-center no-print">
+                    <input type="checkbox" id="selectAllPayrollCb" checked onchange="toggleAllPayrollSelection(this.checked)" class="rounded text-indigo-600 cursor-pointer">
+                  </th>
                   <th class="p-3">員工</th>
                   <th class="p-3">應領底薪</th>
                   <th class="p-3">固定津貼</th>
@@ -309,6 +320,47 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- modal: 匯出所選員工撥帳 Excel 設定 -->
+  <div id="transferExportModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-3 md:p-4 z-50 no-print">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base md:text-lg font-bold text-slate-800">匯出所選員工撥帳 Excel</h3>
+      <form id="transferExportForm" onsubmit="exportSelectedPayrollExcel(event)" class="space-y-3 text-xs md:text-sm">
+        <div>
+          <label class="block text-xs font-medium mb-1">公司名稱</label>
+          <input type="text" id="tex_companyName" value="草圖設計工作室" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">代理編號</label>
+            <input type="text" id="tex_agentCode" placeholder="選填" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">摘要</label>
+            <input type="text" id="tex_summaryCode" value="014" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">撥帳日 (民國 YYY-MM-DD)</label>
+            <input type="text" id="tex_transferDate" value="115-11-30" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">公司帳號</label>
+            <input type="text" id="tex_companyAccount" value="193-001-0003541-2" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+          </div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-900 flex justify-between items-center">
+          <span id="tex_previewCount">已選 0 位員工</span>
+          <span id="tex_previewTotal" class="font-bold">總金額：NT$ 0</span>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTransferExportModal()" class="px-4 py-2 border rounded-lg text-slate-600 hover:bg-slate-50">取消</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 active:bg-emerald-800 font-semibold">下載 Excel (.xlsx)</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- modal: 修改帳號與密碼 -->
@@ -363,8 +415,18 @@
             <input type="text" id="emp_idCard" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
           <div>
+            <label class="block text-xs font-medium mb-1">E-MAIL</label>
+            <input type="email" id="emp_email" placeholder="example@gmail.com" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
             <label class="block text-xs font-medium mb-1">出生年月日 (決定生日禮金)</label>
             <input type="date" id="emp_dob" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">銀行帳號</label>
+            <input type="text" id="emp_bankAccount" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -376,10 +438,6 @@
             <label class="block text-xs font-medium mb-1">離職日期 (選填)</label>
             <input type="date" id="emp_resignationDate" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium mb-1">銀行帳號</label>
-          <input type="text" id="emp_bankAccount" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
         </div>
         <div class="grid grid-cols-3 gap-2 md:gap-3">
           <div>
@@ -491,9 +549,10 @@
           <p id="ps_pdfPwdHint" class="text-[11px] text-indigo-700 font-medium mt-0.5">加密 PDF 預設密碼：身分證字號</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button id="btnSendPayslipEmail" type="button" onclick="sendPayslipEmail()" class="bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition font-semibold">一鍵寄送薪資單</button>
           <button id="btnExportEncryptedPdf" type="button" onclick="exportEncryptedPayslipPDF()" class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition font-semibold">匯出加密 PDF</button>
           <button type="button" onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition">列印 / 存 PDF</button>
-          <button type="button" onclick="closePayslipModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs md:text-sm px-3 py-1.5 rounded-lg transition">關閉</button>
+          <button type="button" onclick="closePayslipModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs md:text-sm px-3 md:px-4 py-1.5 rounded-lg transition">關閉</button>
         </div>
       </div>
 
@@ -505,11 +564,12 @@
           <p class="text-xs text-slate-500 mt-1" id="ps_payPeriod">計薪年月：2026-10</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 md:gap-4 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div><span class="font-bold">員工工號：</span><span id="ps_empCode"></span></div>
           <div><span class="font-bold">員工姓名：</span><span id="ps_empName"></span></div>
           <div><span class="font-bold">身分證字號：</span><span id="ps_idCard"></span></div>
           <div><span class="font-bold">匯款銀行帳號：</span><span id="ps_bankAccount"></span></div>
+          <div class="md:col-span-2"><span class="font-bold">電子信箱 (E-MAIL)：</span><span id="ps_email"></span></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-xs">
@@ -552,7 +612,7 @@
 
         <div class="text-[10px] text-slate-500 space-y-1 pt-2 border-t">
           <p>備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。</p>
-          <p>新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費依規定按月全額計收（包含眷屬依附人數代扣）。</p>
+          <p>新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費依規定於每月最後一日仍在職加保者方計收全月保費（當月月底前離職退保者不扣繳當月健保費）。</p>
         </div>
       </div>
     </div>
@@ -567,17 +627,18 @@
     let isLoggedIn = false;
 
     const INITIAL_SNAPSHOT_EMPLOYEES = [
-      { id: '1795068579683', code: 'T701', name: '戴葳葳', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795068624710', code: 'T801', name: '姚芳庭', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795068927365', code: 'T1102', name: '陳以恩', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795069020670', code: 'T1015', name: '陳昱華', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6 },
-      { id: '1795415310601', code: 'T1123', name: '徐巧伊', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6 }
+      { id: '1795068579683', code: 'T701', name: '戴葳葳', email: '', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795068624710', code: 'T801', name: '姚芳庭', email: '', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795068927365', code: 'T1102', name: '陳以恩', email: '', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795069020670', code: 'T1015', name: '陳昱華', email: '', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6 },
+      { id: '1795415310601', code: 'T1123', name: '徐巧伊', email: '', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6 }
     ];
 
     let employees = [];
     let attendance = [];
     let monthlyBonuses = {};
     let currentMonthPayrollRows = [];
+    let selectedPayrollEmpIds = new Set();
     let currentPayslipContext = null;
 
     const defaultBonusTypes = [
@@ -862,6 +923,15 @@
       if (type === 'bank') {
         return str.length > 6 ? str.substring(0, 4) + '****' + str.substring(str.length - 4) : '***';
       }
+      if (type === 'email') {
+        const parts = str.split('@');
+        if (parts.length === 2) {
+          const local = parts[0];
+          const prefix = local.length > 2 ? local.substring(0, 2) : local.substring(0, 1);
+          return `${prefix}***@${parts[1]}`;
+        }
+        return '***';
+      }
       return str;
     }
 
@@ -889,6 +959,28 @@
       const startDate = new Date(emp.startDate);
       const startYearMonth = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}`;
       if (startYearMonth > currentMonthStr) return false;
+      return true;
+    }
+
+    // 判定是否達到健保規定扣款日（當月最後一日仍在職加保者方計收當月健保費）
+    function isHealthInsuranceBillable(emp, currentMonthStr) {
+      const [yearStr, monthStr] = currentMonthStr.split('-');
+      const year = Number(yearStr);
+      const month = Number(monthStr);
+      const lastDayOfMonth = new Date(year, month, 0).getDate();
+      const monthEndStr = `${yearStr}-${monthStr}-${String(lastDayOfMonth).padStart(2, '0')}`;
+
+      // 尚未到職（到職日晚於該月月底）
+      if (emp.startDate && emp.startDate > monthEndStr) {
+        return false;
+      }
+
+      // 離職日早於該月最後一日（未做到月底扣款日，依健保規定當月不扣保費）
+      const hasResignation = emp.resignationDate && emp.resignationDate.trim() !== '';
+      if (hasResignation && emp.resignationDate < monthEndStr) {
+        return false;
+      }
+
       return true;
     }
 
@@ -937,7 +1029,8 @@
       let healthBracket = Math.max(27470, Math.min(182000, totalFixedSalary));
       let singleHealthIns = Math.round(healthBracket * 0.0517 * 0.3);
       let depCount = Math.min(3, Math.max(0, Number(emp.dependentsCount || 0)));
-      let totalHealthIns = singleHealthIns * (1 + depCount);
+      const healthBillable = isHealthInsuranceBillable(emp, currentMonthStr);
+      let totalHealthIns = healthBillable ? singleHealthIns * (1 + depCount) : 0;
 
       const serviceInfo = getServiceRatio(emp, currentMonthStr);
       let laborIns = serviceInfo.isPartial ? Math.round(fullLaborIns * serviceInfo.ratio) : fullLaborIns;
@@ -950,6 +1043,7 @@
       return {
         laborIns,
         healthIns: totalHealthIns,
+        isHealthBillable: healthBillable,
         pensionSelf,
         depCount,
         pensionRatePercent: (pensionRate * 100).toFixed(1).replace('.0', ''),
@@ -1001,10 +1095,17 @@
         const seniorityMonths = Math.max(0, (cur.getFullYear() - start.getFullYear()) * 12 + (cur.getMonth() - start.getMonth()));
         const seniorityText = `${Math.floor(seniorityMonths/12)}年 ${seniorityMonths%12}個月`;
         const resigText = emp.resignationDate ? `<br><span class="text-xs text-red-500 font-semibold">離職: ${emp.resignationDate}</span>` : '';
+        const emailHtml = emp.email
+          ? `<br><span class="text-xs text-indigo-600 break-all">${maskText(emp.email, 'email')}</span>`
+          : `<br><span class="text-[11px] text-slate-400">未填寫 E-MAIL</span>`;
+
+        const healthStatusLabel = ins.isHealthBillable
+          ? (ins.depCount > 0 ? `含眷${ins.depCount}人` : '單人')
+          : '未滿月底免扣';
 
         tbody.innerHTML += `
           <tr class="border-b border-slate-100 hover:bg-slate-50">
-            <td class="p-3 font-medium">${emp.name}<br><span class="text-xs text-slate-400">${emp.code}</span></td>
+            <td class="p-3 font-medium">${emp.name}<br><span class="text-xs text-slate-400">${emp.code}</span>${emailHtml}</td>
             <td class="p-3">${maskText(emp.idCard, 'idCard')}<br><span class="text-xs text-slate-400">${emp.dob}</span></td>
             <td class="p-3">${emp.startDate}<br><span class="text-xs text-indigo-600 font-semibold">${seniorityText}</span>${resigText}</td>
             <td class="p-3">${maskText(emp.bankAccount, 'bank')}</td>
@@ -1019,7 +1120,7 @@
             </td>
             <td class="p-3 text-xs">
               勞保: $${ins.laborIns}<br>
-              健保: $${ins.healthIns} (${ins.depCount > 0 ? `含眷${ins.depCount}人` : '單人'})<br>
+              健保: $${ins.healthIns} (${healthStatusLabel})<br>
               自提: $${ins.pensionSelf}${ins.isProrated ? ' (破月)' : ''}
             </td>
             <td class="p-3 text-right">
@@ -1078,8 +1179,20 @@
       currentMonthPayrollRows = [];
 
       const activeEmployees = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth));
+      const activeIdsSet = new Set(activeEmployees.map(e => e.id));
+
+      // 首次載入或切換月份時，若尚未有勾選紀錄則預設全選在職員工
+      if (selectedPayrollEmpIds.size === 0 && activeEmployees.length > 0 && !renderPayroll._userCleared) {
+        activeEmployees.forEach(e => selectedPayrollEmpIds.add(e.id));
+      }
+      // 清除已不在當月在職名單的 ID
+      Array.from(selectedPayrollEmpIds).forEach(id => {
+        if (!activeIdsSet.has(id)) selectedPayrollEmpIds.delete(id);
+      });
+
       if (activeEmployees.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">當前月份無薪資發放對象</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-400">當前月份無薪資發放對象</td></tr>`;
+        updateSelectedPayrollBadge();
         renderPayrollStats();
         return;
       }
@@ -1125,7 +1238,14 @@
         const totalDeduction = leaveDeduction + insuranceDeduction;
         const netPay = (adjustedSalary + fixedAllowance + totalBonus + overtimePay) - totalDeduction;
 
+        const isChecked = selectedPayrollEmpIds.has(emp.id);
+
         currentMonthPayrollRows.push({
+          empId: emp.id,
+          code: emp.code,
+          name: emp.name,
+          idCard: emp.idCard,
+          bankAccount: emp.bankAccount,
           baseSalary: adjustedSalary,
           fixedAllowance,
           monthlyBonus: totalBonus,
@@ -1136,7 +1256,10 @@
         });
 
         tbody.innerHTML += `
-          <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <tr class="border-b border-slate-100 hover:bg-slate-50 ${isChecked ? '' : 'opacity-65'}">
+            <td class="p-3 text-center no-print">
+              <input type="checkbox" class="payroll-row-cb rounded text-indigo-600 cursor-pointer" data-emp-id="${emp.id}" ${isChecked ? 'checked' : ''} onchange="togglePayrollRowSelection('${emp.id}', this.checked)">
+            </td>
             <td class="p-3 font-medium">${emp.name}<br><span class="text-xs text-slate-400">${emp.code}</span></td>
             <td class="p-3">
               NT$ ${adjustedSalary.toLocaleString()}
@@ -1149,7 +1272,7 @@
             <td class="p-3 text-emerald-600 font-medium">NT$ ${overtimePay.toLocaleString()}</td>
             <td class="p-3 text-red-500">- NT$ ${leaveDeduction.toLocaleString()}</td>
             <td class="p-3 text-red-500 text-xs">
-              勞健: $${(ins.laborIns + ins.healthIns).toLocaleString()}<br>
+              勞保: $${ins.laborIns.toLocaleString()} / 健保: $${ins.healthIns.toLocaleString()}${!ins.isHealthBillable ? ' (免扣)' : ''}<br>
               自提: $${ins.pensionSelf.toLocaleString()} (${ins.pensionRatePercent}%)
             </td>
             <td class="p-3 text-base font-bold text-indigo-700">NT$ ${netPay.toLocaleString()}</td>
@@ -1161,7 +1284,153 @@
         `;
       });
 
+      updateSelectedPayrollBadge();
       renderPayrollStats();
+    }
+
+    function togglePayrollRowSelection(empId, checked) {
+      if (checked) {
+        selectedPayrollEmpIds.add(empId);
+      } else {
+        selectedPayrollEmpIds.delete(empId);
+      }
+      renderPayroll._userCleared = selectedPayrollEmpIds.size === 0;
+      renderPayroll();
+    }
+
+    function toggleAllPayrollSelection(checked) {
+      const currentMonth = document.getElementById('currentMonth').value;
+      const activeEmployees = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth));
+      selectedPayrollEmpIds.clear();
+      if (checked) {
+        activeEmployees.forEach(emp => selectedPayrollEmpIds.add(emp.id));
+        renderPayroll._userCleared = false;
+      } else {
+        renderPayroll._userCleared = true;
+      }
+      renderPayroll();
+    }
+
+    function updateSelectedPayrollBadge() {
+      const badge = document.getElementById('selectedPayrollCountBadge');
+      const selectAllCb = document.getElementById('selectAllPayrollCb');
+      const count = currentMonthPayrollRows.filter(r => selectedPayrollEmpIds.has(r.empId)).length;
+      if (badge) badge.textContent = `${count}人`;
+      if (selectAllCb) {
+        selectAllCb.checked = currentMonthPayrollRows.length > 0 && count === currentMonthPayrollRows.length;
+      }
+    }
+
+    function getDefaultRocDateStr() {
+      const now = new Date();
+      const rocYear = now.getFullYear() - 1911;
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${rocYear}-${mm}-${dd}`;
+    }
+
+    function openTransferExportModal() {
+      const selectedRows = currentMonthPayrollRows.filter(r => selectedPayrollEmpIds.has(r.empId));
+      if (selectedRows.length === 0) {
+        alert('請先勾選至少一位員工，再匯出撥帳 Excel！');
+        return;
+      }
+      const totalAmount = selectedRows.reduce((sum, r) => sum + Number(r.netPay || 0), 0);
+      document.getElementById('tex_transferDate').value = getDefaultRocDateStr();
+      document.getElementById('tex_previewCount').textContent = `已選 ${selectedRows.length} 位員工`;
+      document.getElementById('tex_previewTotal').textContent = `總金額：NT$ ${totalAmount.toLocaleString()}`;
+      document.getElementById('transferExportModal').classList.remove('hidden');
+      document.getElementById('transferExportModal').classList.add('flex');
+    }
+
+    function closeTransferExportModal() {
+      document.getElementById('transferExportModal').classList.remove('flex');
+      document.getElementById('transferExportModal').classList.add('hidden');
+    }
+
+    function exportSelectedPayrollExcel(event) {
+      event.preventDefault();
+      const selectedRows = currentMonthPayrollRows.filter(r => selectedPayrollEmpIds.has(r.empId));
+      if (selectedRows.length === 0) {
+        alert('尚未勾選任何員工！');
+        return;
+      }
+
+      const companyName = document.getElementById('tex_companyName').value.trim() || '草圖設計工作室';
+      const agentCode = document.getElementById('tex_agentCode').value.trim();
+      const transferDate = document.getElementById('tex_transferDate').value.trim();
+      const summaryCode = document.getElementById('tex_summaryCode').value.trim() || '014';
+      const companyAccount = document.getElementById('tex_companyAccount').value.trim();
+      const currentMonth = document.getElementById('currentMonth').value;
+
+      const totalCount = selectedRows.length;
+      const totalAmount = selectedRows.reduce((sum, r) => sum + Number(r.netPay || 0), 0);
+
+      // 依圖片版面建構第 1~6 列標題與第 7 列起明細
+      const sheetData = [
+        [companyName, '', '', '', '', '', '', '', '', '', ''],
+        ['代理編號', '撥帳日', '摘要', '', '', '', '', '', '', '', ''],
+        [agentCode, transferDate, summaryCode, '', '', '', '', '', '', '', ''],
+        ['公司帳號', '總筆數', '總金額', '', '', '', '', '', '', '', ''],
+        [companyAccount, totalCount, `NT$${totalAmount.toLocaleString()}`, '', '', '', '', '', '', '', ''],
+        [
+          '帳號 9(14)',
+          '識別欄X(10)',
+          '轉帳金額 9(11)',
+          '身分證字號/住戶編號X(10)',
+          '代碼1',
+          '金額 9(11)',
+          '代碼2',
+          '金額 9(11)',
+          '代碼3',
+          '金額 9(11)',
+          '代碼4'
+        ]
+      ];
+
+      selectedRows.forEach(row => {
+        const cleanAmount = Math.max(0, Math.round(Number(row.netPay || 0)));
+        sheetData.push([
+          row.bankAccount || '',
+          row.code || '',
+          `NT$${cleanAmount.toLocaleString()}`,
+          row.idCard || '',
+          'AA',
+          cleanAmount,
+          '',
+          '',
+          '',
+          '',
+          ''
+        ]);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+      // 合併公司名稱橫幅 (A1:D1) 與設定欄位寬度
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }
+      ];
+      ws['!cols'] = [
+        { wch: 22 },
+        { wch: 16 },
+        { wch: 18 },
+        { wch: 28 },
+        { wch: 10 },
+        { wch: 16 },
+        { wch: 10 },
+        { wch: 16 },
+        { wch: 10 },
+        { wch: 16 },
+        { wch: 10 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, '薪資撥帳清單');
+      const fileName = `${currentMonth}_所選員工薪資撥帳(${totalCount}人).xlsx`;
+      XLSX.writeFile(wb, fileName);
+
+      closeTransferExportModal();
     }
 
     function toggleAllStatFields(checked) {
@@ -1224,6 +1493,7 @@
         document.getElementById('emp_code').value = emp.code;
         document.getElementById('emp_name').value = emp.name;
         document.getElementById('emp_idCard').value = emp.idCard;
+        document.getElementById('emp_email').value = emp.email || '';
         document.getElementById('emp_dob').value = emp.dob;
         document.getElementById('emp_startDate').value = emp.startDate;
         document.getElementById('emp_resignationDate').value = emp.resignationDate || '';
@@ -1237,6 +1507,7 @@
         document.getElementById('empModalTitle').innerText = '新增員工';
         document.getElementById('emp_id').value = '';
         document.getElementById('emp_code').value = `T2026${String(employees.length + 1).padStart(4, '0')}`;
+        document.getElementById('emp_email').value = '';
         document.getElementById('emp_foodAllowance').value = 0;
         document.getElementById('emp_dutyAllowance').value = 0;
         document.getElementById('emp_dependentsCount').value = 0;
@@ -1254,11 +1525,14 @@
     function saveEmployee(event) {
       event.preventDefault();
       const id = document.getElementById('emp_id').value;
+      const existingEmp = id ? employees.find(e => e.id === id) : null;
       const empData = {
+        ...(existingEmp || {}),
         id: id ? id : Date.now().toString(),
         code: document.getElementById('emp_code').value,
         name: document.getElementById('emp_name').value,
         idCard: document.getElementById('emp_idCard').value,
+        email: document.getElementById('emp_email').value.trim(),
         dob: document.getElementById('emp_dob').value,
         startDate: document.getElementById('emp_startDate').value,
         resignationDate: document.getElementById('emp_resignationDate').value,
@@ -1275,6 +1549,7 @@
         if (index !== -1) employees[index] = empData;
       } else {
         employees.push(empData);
+        selectedPayrollEmpIds.add(empData.id);
       }
 
       saveToLocal();
@@ -1286,6 +1561,7 @@
       if (confirm('確定要刪除這位員工嗎？相關紀錄也會一併清除。')) {
         employees = employees.filter(e => e.id !== empId);
         attendance = attendance.filter(a => a.empId !== empId);
+        selectedPayrollEmpIds.delete(empId);
         saveToLocal();
         renderAll();
       }
@@ -1538,8 +1814,9 @@
             const emergencyPhone = parseCell(row, idxMap.emergencyPhone);
 
             const nextSeqNum = employees.length + 1;
+            const newId = (Date.now() + importCount).toString();
             employees.push({
-              id: (Date.now() + importCount).toString(),
+              id: newId,
               code: `T2026${String(nextSeqNum).padStart(4, '0')}`,
               name: name,
               englishName: englishName,
@@ -1560,13 +1837,14 @@
               emergencyContact: emergencyContact,
               emergencyPhone: emergencyPhone
             });
+            selectedPayrollEmpIds.add(newId);
             importCount++;
           }
 
           if (importCount > 0) {
             saveToLocal();
             renderAll();
-            alert(`成功匯入 ${importCount} 筆員工資料！`);
+            alert(`成功匯入 ${importCount} 筆員工資料（含 E-MAIL）！`);
           } else {
             alert('未讀取到第 3 列以後的有效員工資料，請確認 Excel 內容。');
           }
@@ -1653,6 +1931,11 @@
       const totalDeduction = leaveDeduction + ins.laborIns + ins.healthIns + ins.pensionSelf;
       const netPay = totalGross - totalDeduction;
 
+      const healthInsLabelText = !ins.isHealthBillable
+        ? '健保費自負額 (未滿月底免扣)'
+        : `健保費自負額 ${ins.depCount > 0 ? `(含眷屬 ${ins.depCount} 人)` : ''}`;
+      const healthInsValueText = ins.healthIns > 0 ? `- ${ins.healthIns.toLocaleString()}` : '0';
+
       const rawIdCard = (emp.idCard || '').trim();
       currentPayslipContext = {
         emp,
@@ -1667,8 +1950,8 @@
           totalGrossText: totalGross.toLocaleString(),
           leaveDeductionText: `- ${leaveDeduction.toLocaleString()}`,
           laborInsText: `- ${ins.laborIns.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`,
-          healthInsLabel: `健保費自負額 ${ins.depCount > 0 ? `(含眷屬 ${ins.depCount} 人)` : ''}`,
-          healthInsText: `- ${ins.healthIns.toLocaleString()}`,
+          healthInsLabel: healthInsLabelText,
+          healthInsText: healthInsValueText,
           pensionSelfLabel: `勞工退休金自願提繳 (${ins.pensionRatePercent}%)`,
           pensionSelfText: `- ${ins.pensionSelf.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`,
           totalDeductionText: `- ${totalDeduction.toLocaleString()}`,
@@ -1688,6 +1971,7 @@
       document.getElementById('ps_empName').innerText = emp.name;
       document.getElementById('ps_idCard').innerText = maskText(emp.idCard, 'idCard');
       document.getElementById('ps_bankAccount').innerText = maskText(emp.bankAccount, 'bank');
+      document.getElementById('ps_email').innerText = emp.email ? maskText(emp.email, 'email') : '未填寫';
 
       document.getElementById('ps_baseSalary').innerText = currentPayslipContext.summary.adjustedSalaryText;
       document.getElementById('ps_foodAllowance').innerText = currentPayslipContext.summary.foodText;
@@ -1726,6 +2010,36 @@
       currentPayslipContext = null;
       document.getElementById('payslipModal').classList.remove('flex');
       document.getElementById('payslipModal').classList.add('hidden');
+    }
+
+    // --- 一鍵帶出寄信功能 ---
+    async function sendPayslipEmail() {
+      if (!currentPayslipContext) return;
+      const { emp, currentMonth, pdfPassword, summary } = currentPayslipContext;
+      const recipient = (emp.email || '').trim();
+
+      if (!recipient) {
+        alert(`「${emp.name}」尚未填寫 E-MAIL，請先至「員工資料」點選編輯並補上電子信箱！`);
+        return;
+      }
+
+      const pdfFileName = await exportEncryptedPayslipPDF(true);
+
+      const subject = encodeURIComponent(`【草圖設計工作室】${currentMonth} 薪資發放明細單 - ${emp.name}`);
+      const bodyLines = [
+        `${emp.name} 您好：`,
+        ``,
+        `附上您 ${currentMonth} 的加密電子薪資發放明細單（檔名：${pdfFileName || `${currentMonth}_${emp.name}_薪資單(加密).pdf`}）。`,
+        `實發金額：${summary.netPayText}`,
+        `檔案開啟密碼：您的身分證字號（共 ${String(pdfPassword || '').length} 碼）`,
+        ``,
+        `如有任何疑問請與管理部聯繫，謝謝！`,
+        `草圖設計工作室 敬上`
+      ];
+      const body = encodeURIComponent(bodyLines.join('\n'));
+      const mailtoUrl = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
+
+      window.location.href = mailtoUrl;
     }
 
     // --- 自動加密匯出 PDF 薪資單（預設密碼為身分證字號） ---
@@ -1771,10 +2085,10 @@
       y += 20;
 
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(padX, y, width - padX * 2, 74);
+      ctx.fillRect(padX, y, width - padX * 2, 98);
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
-      ctx.strokeRect(padX, y, width - padX * 2, 74);
+      ctx.strokeRect(padX, y, width - padX * 2, 98);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#1e293b';
@@ -1786,7 +2100,8 @@
       ctx.fillText(`員工姓名：${emp.name || ''}`, colRightX, y + 26);
       ctx.fillText(`身分證字號：${emp.idCard || ''}`, colLeftX, y + 52);
       ctx.fillText(`匯款銀行帳號：${emp.bankAccount || ''}`, colRightX, y + 52);
-      y += 96;
+      ctx.fillText(`電子信箱 (E-MAIL)：${emp.email || '未填寫'}`, colLeftX, y + 78);
+      y += 120;
 
       const boxGap = 20;
       const boxW = (width - padX * 2 - boxGap) / 2;
@@ -1899,7 +2214,7 @@
       ctx.textAlign = 'left';
       ctx.fillText('備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。', padX, y);
       y += 18;
-      ctx.fillText('新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費依規定按月全額計收。', padX, y);
+      ctx.fillText('新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費於月底仍在職加保者方計收。', padX, y);
 
       return canvas;
     }
@@ -2082,16 +2397,12 @@
         jpegBytes.subarray(0, Math.min(256, jpegBytes.length))
       ]));
 
-      // Revision 3 permissions: bits 1..2 reserved (0), bit 3 (4) = print, bit 4 (8) = modify,
-      // bit 5 (16) = copy, bit 6 (32) = annotate, bit 9 (256) = fill forms, bit 10 (512) = extract, bit 11 (1024) = assemble
-      // Allow printing (4) + content accessibility (512) -> 0xfffff0c4 (-3900 in signed 32-bit int)
       const permSigned = -3900;
       const permBytes = new Uint8Array(4);
       new DataView(permBytes.buffer).setInt32(0, permSigned, true);
 
-      const keyLenBytes = 16; // 128 bits
+      const keyLenBytes = 16;
 
-      // Algorithm 3: Computing the encryption key (Revision 3)
       function computeEncryptionKey(paddedPwd, oBytes) {
         let digest = md5Bytes(concatBytes([paddedPwd, oBytes, permBytes, fileId]));
         for (let i = 0; i < 50; i++) {
@@ -2100,7 +2411,6 @@
         return digest.subarray(0, keyLenBytes);
       }
 
-      // Algorithm 2: Computing the O entry (Revision 3)
       const actualOwnerPwd = (ownerPasswordStr && String(ownerPasswordStr).length > 0)
         ? String(ownerPasswordStr)
         : String(userPasswordStr);
@@ -2119,7 +2429,6 @@
 
       const encKey = computeEncryptionKey(paddedUser, oVal);
 
-      // Algorithm 5: Computing the U entry (Revision 3)
       const uInitialHash = md5Bytes(concatBytes([PAD, fileId]));
       let uVal = rc4Crypt(encKey, uInitialHash);
       for (let i = 1; i <= 19; i++) {
@@ -2127,10 +2436,8 @@
       }
       const uFull = new Uint8Array(32);
       uFull.set(uVal, 0);
-      // 16 arbitrary bytes (we use PAD[0..15] for deterministic validity)
       uFull.set(PAD.subarray(0, 16), 16);
 
-      // Algorithm 1: Encrypting data per object (Revision 3: key length = min(n + 5, 16) = 16)
       function objectKey(objNum, genNum) {
         const objBytes = new Uint8Array([objNum & 0xff, (objNum >>> 8) & 0xff, (objNum >>> 16) & 0xff]);
         const genBytes = new Uint8Array([genNum & 0xff, (genNum >>> 8) & 0xff]);
@@ -2244,8 +2551,8 @@ ${xrefOffset}
       return bytes;
     }
 
-    async function exportEncryptedPayslipPDF() {
-      if (!currentPayslipContext) return;
+    async function exportEncryptedPayslipPDF(silent = false) {
+      if (!currentPayslipContext) return '';
 
       const btn = document.getElementById('btnExportEncryptedPdf');
       const originalText = btn ? btn.textContent : '匯出加密 PDF';
@@ -2278,17 +2585,22 @@ ${xrefOffset}
 
         const a = document.createElement('a');
         const safeName = (emp.name || '員工').replace(/[\\/:*?"<>|]/g, '_');
+        const fileName = `${currentMonth}_${safeName}_薪資單(加密).pdf`;
         a.href = url;
-        a.download = `${currentMonth}_${safeName}_薪資單(加密).pdf`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-        alert(`已匯出加密 PDF 薪資單！\n檔案：${currentMonth}_${safeName}_薪資單(加密).pdf\n開啟密碼（身分證字號）：${cleanUserPwd}`);
+        if (!silent) {
+          alert(`已匯出加密 PDF 薪資單！\n檔案：${fileName}\n開啟密碼（身分證字號）：${cleanUserPwd}`);
+        }
+        return fileName;
       } catch (err) {
         console.error('匯出加密 PDF 失敗：', err);
         alert('匯出加密 PDF 時發生錯誤：' + (err && err.message ? err.message : err));
+        return '';
       } finally {
         if (btn) {
           btn.disabled = false;
