@@ -160,7 +160,7 @@
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
             <div>
               <h2 class="text-base md:text-lg font-bold text-slate-800">員工基本資料名冊</h2>
-              <p class="text-[11px] md:text-xs text-slate-500">自動支援每半年調薪 1.5%、新進/離職按日計算、健保依月底在保扣繳與勞退自提（支援破月計算）</p>
+              <p class="text-[11px] md:text-xs text-slate-500">自動支援滿 3 個月試用期轉正 +2,000 元選項、每半年調薪 1.5%、新進/離職按日計算、健保依月底在保扣繳與勞退自提（支援破月計算）</p>
             </div>
             <div class="flex flex-wrap gap-2 w-full md:w-auto">
               <button onclick="resetToDefaultData()" class="flex-1 md:flex-none bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs md:text-sm px-3 py-2 rounded-lg transition text-center">
@@ -518,6 +518,14 @@
             <input type="number" id="emp_dutyAllowance" value="0" required class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
+        <div class="bg-indigo-50/70 p-3 rounded-lg border border-indigo-200 flex items-start gap-2.5">
+          <input type="checkbox" id="emp_probationBonusEnabled" checked class="mt-0.5 rounded text-indigo-600 cursor-pointer">
+          <label for="emp_probationBonusEnabled" class="text-xs text-indigo-950 cursor-pointer select-none leading-relaxed">
+            <span class="font-bold">啟用 3 個月試用期後正式員工加薪 (+2,000 元)</span><br>
+            <span class="text-[11px] text-indigo-700/80">勾選後，自到職滿 3 個月起自動於底薪加上 NT$ 2,000（若於計薪月份中滿 3 個月，亦依當月滿 3 個月後天數比例自動按日計算）。</span>
+          </label>
+        </div>
+
         <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div>
             <label class="block text-xs font-medium mb-1 text-indigo-900">健保眷屬人數 (人)</label>
@@ -694,11 +702,11 @@
     let isLoggedIn = false;
 
     const INITIAL_SNAPSHOT_EMPLOYEES = [
-      { id: '1795068579683', code: 'T701', name: '戴葳葳', email: '', householdAddress: '', mailingAddress: '', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795068624710', code: 'T801', name: '姚芳庭', email: '', householdAddress: '', mailingAddress: '', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795068927365', code: 'T1102', name: '陳以恩', email: '', householdAddress: '', mailingAddress: '', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795069020670', code: 'T1015', name: '陳昱華', email: '', householdAddress: '', mailingAddress: '', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6 },
-      { id: '1795415310601', code: 'T1123', name: '徐巧伊', email: '', householdAddress: '', mailingAddress: '', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6 }
+      { id: '1795068579683', code: 'T701', name: '戴葳葳', email: '', householdAddress: '', mailingAddress: '', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0, probationBonusEnabled: true },
+      { id: '1795068624710', code: 'T801', name: '姚芳庭', email: '', householdAddress: '', mailingAddress: '', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0, probationBonusEnabled: true },
+      { id: '1795068927365', code: 'T1102', name: '陳以恩', email: '', householdAddress: '', mailingAddress: '', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0, probationBonusEnabled: true },
+      { id: '1795069020670', code: 'T1015', name: '陳昱華', email: '', householdAddress: '', mailingAddress: '', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6, probationBonusEnabled: true },
+      { id: '1795415310601', code: 'T1123', name: '徐巧伊', email: '', householdAddress: '', mailingAddress: '', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6, probationBonusEnabled: true }
     ];
 
     let employees = [];
@@ -852,6 +860,7 @@
         employees = JSON.parse(savedEmp).map(e => ({
           householdAddress: '',
           mailingAddress: '',
+          probationBonusEnabled: e.probationBonusEnabled !== undefined ? Boolean(e.probationBonusEnabled) : true,
           ...e
         }));
       } else {
@@ -913,6 +922,7 @@
             employees = result.data.employees.map(e => ({
               householdAddress: '',
               mailingAddress: '',
+              probationBonusEnabled: e.probationBonusEnabled !== undefined ? Boolean(e.probationBonusEnabled) : true,
               ...e
             }));
           }
@@ -1019,19 +1029,117 @@
       return str;
     }
 
+    function addMonthsClamped(dateStr, monthsToAdd) {
+      const parts = String(dateStr || '').split('-').map(Number);
+      if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
+      const [y, m, d] = parts;
+      const targetYear = y + Math.floor((m - 1 + monthsToAdd) / 12);
+      const targetMonth = ((m - 1 + monthsToAdd) % 12) + 1;
+      const maxDay = new Date(targetYear, targetMonth, 0).getDate();
+      const clampedDay = Math.min(d, maxDay);
+      return `${targetYear}-${String(targetMonth).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+    }
+
+    function getProbationRaiseDetails(emp, currentMonthStr) {
+      const enabled = emp.probationBonusEnabled !== undefined ? Boolean(emp.probationBonusEnabled) : true;
+      if (!enabled || !emp.startDate || !currentMonthStr) {
+        return { enabled, qualified: false, fullBonus: 0, proratedBonus: 0, formalDateStr: '', statusText: enabled ? '未滿3個月試用期' : '未啟用轉正加薪' };
+      }
+
+      const formalDateStr = addMonthsClamped(emp.startDate, 3);
+      if (!formalDateStr) {
+        return { enabled, qualified: false, fullBonus: 0, proratedBonus: 0, formalDateStr: '', statusText: '' };
+      }
+
+      const [curY, curM] = currentMonthStr.split('-').map(Number);
+      const lastDay = new Date(curY, curM, 0).getDate();
+      const monthStartStr = `${currentMonthStr}-01`;
+      const monthEndStr = `${currentMonthStr}-${String(lastDay).padStart(2, '0')}`;
+
+      if (formalDateStr > monthEndStr) {
+        return {
+          enabled,
+          qualified: false,
+          fullBonus: 0,
+          proratedBonus: 0,
+          formalDateStr,
+          statusText: `試用期中 (${formalDateStr} 轉正)`
+        };
+      }
+
+      const fullBonus = 2000;
+      const formalYearMonth = formalDateStr.slice(0, 7);
+
+      if (formalYearMonth < currentMonthStr) {
+        return {
+          enabled,
+          qualified: true,
+          fullBonus,
+          proratedBonus: fullBonus,
+          formalDateStr,
+          statusText: '正式員工 (+2,000)'
+        };
+      }
+
+      // 當月滿 3 個月轉正，依轉正日起算在職天數比例（30日制）
+      const formalDay = Math.min(30, Math.max(1, Number(formalDateStr.split('-')[2])));
+      let endDay = 30;
+      if (emp.resignationDate && emp.resignationDate.startsWith(currentMonthStr)) {
+        endDay = Math.min(30, Math.max(1, Number(emp.resignationDate.split('-')[2])));
+      }
+      const formalDaysInMonth = Math.max(1, endDay - formalDay + 1);
+      const proratedBonus = Math.round(fullBonus * (formalDaysInMonth / 30));
+
+      return {
+        enabled,
+        qualified: true,
+        fullBonus,
+        proratedBonus,
+        formalDateStr,
+        statusText: `當月轉正 +$${proratedBonus.toLocaleString()} (${formalDateStr}起${formalDaysInMonth}天)`
+      };
+    }
+
     function calculateAdjustedSalary(emp, currentMonthStr) {
       const start = new Date(emp.startDate);
       const current = new Date(currentMonthStr + '-01');
-      if (current < start) return emp.baseSalary;
+      if (current < start) return Number(emp.baseSalary || 0);
 
       const monthsDiff = (current.getFullYear() - start.getFullYear()) * 12 + (current.getMonth() - start.getMonth());
       const periods = Math.floor(monthsDiff / 6);
 
-      let adjustedSalary = emp.baseSalary;
+      let adjustedSalary = Number(emp.baseSalary || 0);
       for (let i = 0; i < periods; i++) {
         adjustedSalary *= 1.015;
       }
+
+      const probationInfo = getProbationRaiseDetails(emp, currentMonthStr);
+      if (probationInfo.qualified) {
+        adjustedSalary += probationInfo.fullBonus;
+      }
+
       return Math.round(adjustedSalary);
+    }
+
+    function calculateProratedBaseSalary(emp, currentMonthStr) {
+      const start = new Date(emp.startDate);
+      const current = new Date(currentMonthStr + '-01');
+      const serviceInfo = getServiceRatio(emp, currentMonthStr);
+
+      let baseWithoutProbation = Number(emp.baseSalary || 0);
+      if (current >= start) {
+        const monthsDiff = (current.getFullYear() - start.getFullYear()) * 12 + (current.getMonth() - start.getMonth());
+        const periods = Math.floor(monthsDiff / 6);
+        for (let i = 0; i < periods; i++) {
+          baseWithoutProbation *= 1.015;
+        }
+      }
+
+      const proratedCoreBase = Math.round(Math.round(baseWithoutProbation) * serviceInfo.ratio);
+      const probationInfo = getProbationRaiseDetails(emp, currentMonthStr);
+      const proratedProbationBonus = probationInfo.qualified ? probationInfo.proratedBonus : 0;
+
+      return proratedCoreBase + proratedProbationBonus;
     }
 
     function isEmployeeActiveInMonth(emp, currentMonthStr) {
@@ -1167,7 +1275,8 @@
 
       activeEmployees.forEach(emp => {
         const serviceInfo = getServiceRatio(emp, currentMonth);
-        const adjustedSalary = Math.round(calculateAdjustedSalary(emp, currentMonth) * serviceInfo.ratio);
+        const probationInfo = getProbationRaiseDetails(emp, currentMonth);
+        const adjustedSalary = calculateProratedBaseSalary(emp, currentMonth);
         const fixedSalaryTotal = calculateAdjustedSalary(emp, currentMonth) + Number(emp.foodAllowance) + Number(emp.dutyAllowance);
         const ins = calculateInsuranceAndPension(fixedSalaryTotal, emp, currentMonth);
 
@@ -1201,6 +1310,7 @@
             <td class="p-3 text-emerald-600 font-bold">
               NT$ ${adjustedSalary.toLocaleString()}
               ${serviceInfo.isPartial ? `<br><span class="text-[10px] text-amber-600 font-bold">(${serviceInfo.statusText})</span>` : ''}
+              ${probationInfo.enabled ? `<br><span class="text-[10px] ${probationInfo.qualified ? 'text-indigo-600' : 'text-slate-400'} font-semibold">${probationInfo.statusText}</span>` : `<br><span class="text-[10px] text-slate-400">未勾選滿3月+2,000</span>`}
             </td>
             <td class="p-3 text-xs">
               眷屬: ${emp.dependentsCount || 0} 人<br>
@@ -1391,8 +1501,9 @@
 
     function computePayrollRowForMonth(emp, targetMonth) {
       const serviceInfo = getServiceRatio(emp, targetMonth);
+      const probationInfo = getProbationRaiseDetails(emp, targetMonth);
       const fullAdjustedSalary = calculateAdjustedSalary(emp, targetMonth);
-      const adjustedSalary = Math.round(fullAdjustedSalary * serviceInfo.ratio);
+      const adjustedSalary = calculateProratedBaseSalary(emp, targetMonth);
       const food = Math.round(Number(emp.foodAllowance) * serviceInfo.ratio);
       const duty = Math.round(Number(emp.dutyAllowance) * serviceInfo.ratio);
       const fixedAllowance = food + duty;
@@ -1456,6 +1567,7 @@
         insuranceDeduction,
         netPay,
         serviceInfo,
+        probationInfo,
         ins
       };
     }
@@ -1618,6 +1730,7 @@
             <td class="p-3">
               NT$ ${rowData.baseSalary.toLocaleString()}
               ${rowData.serviceInfo.isPartial ? `<br><span class="text-[10px] text-amber-600 font-bold">(${rowData.serviceInfo.statusText})</span>` : ''}
+              ${rowData.probationInfo && rowData.probationInfo.qualified ? `<br><span class="text-[10px] text-indigo-600 font-semibold">(${rowData.probationInfo.statusText})</span>` : ''}
             </td>
             <td class="p-3">NT$ ${rowData.fixedAllowance.toLocaleString()}</td>
             <td class="p-3 text-xs text-amber-600 font-medium leading-relaxed">
@@ -1985,6 +2098,7 @@
         document.getElementById('emp_dutyAllowance').value = emp.dutyAllowance;
         document.getElementById('emp_dependentsCount').value = emp.dependentsCount !== undefined ? emp.dependentsCount : 0;
         document.getElementById('emp_pensionSelfRate').value = emp.pensionSelfRate !== undefined ? emp.pensionSelfRate : 0;
+        document.getElementById('emp_probationBonusEnabled').checked = emp.probationBonusEnabled !== undefined ? Boolean(emp.probationBonusEnabled) : true;
       } else {
         document.getElementById('empModalTitle').innerText = '新增員工';
         document.getElementById('emp_id').value = '';
@@ -1996,6 +2110,7 @@
         document.getElementById('emp_dutyAllowance').value = 0;
         document.getElementById('emp_dependentsCount').value = 0;
         document.getElementById('emp_pensionSelfRate').value = 0;
+        document.getElementById('emp_probationBonusEnabled').checked = true;
       }
       document.getElementById('employeeModal').classList.remove('hidden');
       document.getElementById('employeeModal').classList.add('flex');
@@ -2027,7 +2142,8 @@
         foodAllowance: Number(document.getElementById('emp_foodAllowance').value),
         dutyAllowance: Number(document.getElementById('emp_dutyAllowance').value),
         dependentsCount: Number(document.getElementById('emp_dependentsCount').value) || 0,
-        pensionSelfRate: Number(document.getElementById('emp_pensionSelfRate').value) || 0
+        pensionSelfRate: Number(document.getElementById('emp_pensionSelfRate').value) || 0,
+        probationBonusEnabled: document.getElementById('emp_probationBonusEnabled').checked
       };
 
       if (id) {
@@ -2772,6 +2888,7 @@
               dutyAllowance: 0,
               dependentsCount: 0,
               pensionSelfRate: 0,
+              probationBonusEnabled: true,
               phone: phone,
               email: email,
               householdAddress: householdAddress,
@@ -2807,8 +2924,9 @@
 
       const currentMonth = document.getElementById('currentMonth').value;
       const serviceInfo = getServiceRatio(emp, currentMonth);
+      const probationInfo = getProbationRaiseDetails(emp, currentMonth);
       const fullAdjustedSalary = calculateAdjustedSalary(emp, currentMonth);
-      const adjustedSalary = Math.round(fullAdjustedSalary * serviceInfo.ratio);
+      const adjustedSalary = calculateProratedBaseSalary(emp, currentMonth);
       const food = Math.round(Number(emp.foodAllowance) * serviceInfo.ratio);
       const duty = Math.round(Number(emp.dutyAllowance) * serviceInfo.ratio);
       const hourlyRate = (fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance)) / 240;
@@ -2850,12 +2968,16 @@
       const healthInsValueText = ins.healthIns > 0 ? `- ${ins.healthIns.toLocaleString()}` : '0';
 
       const rawIdCard = (emp.idCard || '').trim();
+      const salaryNotes = [];
+      if (serviceInfo.isPartial) salaryNotes.push(serviceInfo.statusText);
+      if (probationInfo.qualified) salaryNotes.push(probationInfo.statusText);
+
       currentPayslipContext = {
         emp,
         currentMonth,
         pdfPassword: rawIdCard || '0000',
         summary: {
-          adjustedSalaryText: `${adjustedSalary.toLocaleString()}${serviceInfo.isPartial ? ` (${serviceInfo.statusText})` : ''}`,
+          adjustedSalaryText: `${adjustedSalary.toLocaleString()}${salaryNotes.length > 0 ? ` (${salaryNotes.join('、')})` : ''}`,
           foodText: food.toLocaleString(),
           dutyText: duty.toLocaleString(),
           bonusList,
