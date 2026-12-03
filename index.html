@@ -175,10 +175,10 @@
           </div>
 
           <div class="overflow-x-auto -mx-4 md:mx-0 px-4 md:px-0">
-            <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[700px]">
+            <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[780px]">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <th class="p-3">工號/姓名/E-MAIL</th>
+                  <th class="p-3">工號/姓名/E-MAIL/地址</th>
                   <th class="p-3">身分證/生日</th>
                   <th class="p-3">到職/離職日/年資</th>
                   <th class="p-3">銀行帳號</th>
@@ -198,24 +198,58 @@
       <!-- TAB 2: 差勤與請假加班 -->
       <section id="sec-attendance" class="tab-content space-y-6 hidden">
         <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm">
-          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
             <div>
               <h2 class="text-base md:text-lg font-bold text-slate-800">差勤、請假與加班明細</h2>
-              <p class="text-[11px] md:text-xs text-slate-500">依據勞基法對照：事假全扣、病假/生理假半扣、加班費倍率</p>
+              <p class="text-[11px] md:text-xs text-slate-500">依據勞基法對照：事假全扣、病假/生理假半扣、加班費倍率；支援「草圖設計工作室假單明細表」與一般差勤 Excel (.xlsx/.xls) / CSV 匯入</p>
             </div>
             <div class="flex flex-wrap gap-2 w-full md:w-auto">
+              <button type="button" onclick="toggleAllAttendanceSelection(true)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition text-center">
+                全選
+              </button>
+              <button type="button" onclick="toggleAllAttendanceSelection(false)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition text-center">
+                取消全選
+              </button>
+              <button type="button" onclick="batchDeleteSelectedAttendance()" class="flex-1 md:flex-none bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs md:text-sm px-3 py-2 rounded-lg font-semibold transition flex items-center justify-center gap-1.5">
+                <span>刪除所選</span>
+                <span class="selected-attendance-count-badge bg-rose-800/70 px-1.5 py-0.5 rounded text-[11px]">0筆</span>
+              </button>
+              <button type="button" onclick="exportSelectedAttendanceExcel()" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs md:text-sm px-3.5 py-2 rounded-lg font-semibold transition flex items-center justify-center gap-1.5">
+                <span>匯出所選</span>
+                <span class="selected-attendance-count-badge bg-sky-800/70 px-1.5 py-0.5 rounded text-[11px]">0筆</span>
+              </button>
+              <button type="button" onclick="downloadAttendanceTemplateExcel()" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs md:text-sm px-3 py-2 rounded-lg transition text-center">
+                下載匯入範本
+              </button>
               <label class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs md:text-sm px-3 py-2 rounded-lg cursor-pointer transition text-center">
-                匯入 CSV
-                <input type="file" id="csvInput" accept=".csv" onchange="handleCSVImport(event)" class="hidden">
+                匯入 Excel / CSV
+                <input type="file" id="attendanceImportInput" accept=".xlsx, .xls, .csv" onchange="handleAttendanceImport(event)" class="hidden">
               </label>
-              <button onclick="openAttendanceModal()" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs md:text-sm px-4 py-2 rounded-lg transition text-center">+ 新增差勤</button>
+              <button onclick="openAttendanceModal()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs md:text-sm px-4 py-2 rounded-lg transition text-center">+ 新增差勤</button>
             </div>
+          </div>
+
+          <!-- 差勤匯入欄位對照說明（相應假單明細表：序號、姓名、日期、時間、時數(hr)、假別、原由、簽名） -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-5 text-[11px] md:text-xs text-slate-600 leading-relaxed">
+            <span class="font-bold text-slate-800">匯入格式說明（相應假單明細表）：</span>
+            支援 <span class="font-mono bg-white px-1.5 py-0.5 rounded border">序號</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">姓名（或工號）</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">日期（如 11/6 (五) 或 2026-11-06）</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">時間（如 12:00-16:30）</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">時數 (hr)</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">假別 / 加班類型</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">原由 / 事由</span>、
+            <span class="font-mono bg-white px-1.5 py-0.5 rounded border">簽名</span>。
+            若未寫年份，系統會自動套用目前「計算月份」年份；若日期含跨日區間（如 <span class="font-mono">8/31 (一) - 9/4 (五)</span>）或「原由」註記跨月扣抵日期（如 <span class="font-mono">扣抵10/28病假</span>），也會自動依各月天數與時數拆分入帳，並略過「合計」列。
           </div>
 
           <div class="overflow-x-auto -mx-4 md:mx-0 px-4 md:px-0">
             <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[600px]">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <th class="p-3 w-10 text-center">
+                    <input type="checkbox" id="selectAllAttendanceCb" onchange="toggleAllAttendanceSelection(this.checked)" class="rounded text-indigo-600 cursor-pointer">
+                  </th>
                   <th class="p-3">日期</th>
                   <th class="p-3">員工</th>
                   <th class="p-3">類別</th>
@@ -234,7 +268,7 @@
       <!-- TAB 3: 薪資計算與發放 -->
       <section id="sec-payroll" class="tab-content space-y-6">
         <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm">
-          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
             <div>
               <h2 class="text-base md:text-lg font-bold text-slate-800">月薪資彙整與發放表</h2>
               <p class="text-[11px] md:text-xs text-slate-500">自動結算：底薪 + 壽星生日禮金 + 後台津貼/獎金 + 加班費 - 請假扣款 - 勞健保 - 勞退自提</p>
@@ -242,11 +276,32 @@
             <div class="flex flex-wrap items-center gap-2 w-full md:w-auto no-print">
               <button type="button" onclick="toggleAllPayrollSelection(true)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition">全選員工</button>
               <button type="button" onclick="toggleAllPayrollSelection(false)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition">取消全選</button>
+              <button type="button" onclick="exportIncomeDeclarationExcel()" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs md:text-sm px-3.5 py-2 rounded-lg font-semibold transition flex items-center justify-center gap-1.5">
+                <span>匯出申報格式 Excel</span>
+                <span class="selected-payroll-count-badge bg-sky-800/70 px-1.5 py-0.5 rounded text-[11px]">0人</span>
+              </button>
               <button type="button" onclick="openTransferExportModal()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs md:text-sm px-4 py-2 rounded-lg font-semibold transition flex items-center justify-center gap-1.5">
                 <span>匯出所選員工 Excel</span>
-                <span id="selectedPayrollCountBadge" class="bg-emerald-800/70 px-1.5 py-0.5 rounded text-[11px]">0人</span>
+                <span id="selectedPayrollCountBadge" class="selected-payroll-count-badge bg-emerald-800/70 px-1.5 py-0.5 rounded text-[11px]">0人</span>
               </button>
             </div>
+          </div>
+
+          <!-- 匯出月份勾選區塊 -->
+          <div id="payrollExportMonthBox" class="bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-3.5 mb-4 space-y-2.5 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs md:text-sm font-bold text-indigo-950">匯出月份選擇</span>
+                <span id="selectedExportMonthsBadge" class="text-xs font-semibold bg-indigo-600 text-white px-2 py-0.5 rounded-full">1 個月</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <button type="button" onclick="selectCurrentPayrollMonthOnly()" class="px-2.5 py-1 rounded-md bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100/60 transition">僅當月</button>
+                <button type="button" onclick="selectAllAvailableExportMonths(true)" class="px-2.5 py-1 rounded-md bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100/60 transition">全選月份</button>
+                <button type="button" onclick="selectAllAvailableExportMonths(false)" class="px-2.5 py-1 rounded-md bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100/60 transition">清除月份</button>
+              </div>
+            </div>
+            <div id="payrollExportMonthCheckboxes" class="flex flex-wrap gap-2 text-xs"></div>
+            <p class="text-[11px] text-indigo-700/80">勾選一個或多個月份後，點選「匯出所選員工 Excel」或「匯出申報格式 Excel」將自動彙整所勾選月份的薪資內容。</p>
           </div>
 
           <!-- 可選欄位統計金額區塊 -->
@@ -419,6 +474,16 @@
             <input type="email" id="emp_email" placeholder="example@gmail.com" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
         </div>
+        <div class="grid grid-cols-1 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div>
+            <label class="block text-xs font-medium mb-1 text-slate-700">戶籍地址</label>
+            <input type="text" id="emp_householdAddress" placeholder="請輸入戶籍地址（縣市、鄉鎮市區、路街弄號樓）" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 text-slate-700">通訊地址</label>
+            <input type="text" id="emp_mailingAddress" placeholder="請輸入通訊地址（若與戶籍相同可填入相同地址）" class="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium mb-1">出生年月日 (決定生日禮金)</label>
@@ -570,6 +635,8 @@
           <div><span class="font-bold">身分證字號：</span><span id="ps_idCard"></span></div>
           <div><span class="font-bold">匯款銀行帳號：</span><span id="ps_bankAccount"></span></div>
           <div class="md:col-span-2"><span class="font-bold">電子信箱 (E-MAIL)：</span><span id="ps_email"></span></div>
+          <div class="md:col-span-2"><span class="font-bold">戶籍地址：</span><span id="ps_householdAddress"></span></div>
+          <div class="md:col-span-2"><span class="font-bold">通訊地址：</span><span id="ps_mailingAddress"></span></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-xs">
@@ -627,11 +694,11 @@
     let isLoggedIn = false;
 
     const INITIAL_SNAPSHOT_EMPLOYEES = [
-      { id: '1795068579683', code: 'T701', name: '戴葳葳', email: '', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795068624710', code: 'T801', name: '姚芳庭', email: '', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795068927365', code: 'T1102', name: '陳以恩', email: '', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
-      { id: '1795069020670', code: 'T1015', name: '陳昱華', email: '', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6 },
-      { id: '1795415310601', code: 'T1123', name: '徐巧伊', email: '', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6 }
+      { id: '1795068579683', code: 'T701', name: '戴葳葳', email: '', householdAddress: '', mailingAddress: '', idCard: 'J22****869', dob: '2003-09-17', startDate: '2026-07-01', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 2000, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795068624710', code: 'T801', name: '姚芳庭', email: '', householdAddress: '', mailingAddress: '', idCard: 'A23****872', dob: '2004-01-02', startDate: '2026-08-03', resignationDate: '', bankAccount: '004-****9012', baseSalary: 50000, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795068927365', code: 'T1102', name: '陳以恩', email: '', householdAddress: '', mailingAddress: '', idCard: 'O10****507', dob: '2005-11-27', startDate: '2026-11-02', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 0 },
+      { id: '1795069020670', code: 'T1015', name: '陳昱華', email: '', householdAddress: '', mailingAddress: '', idCard: 'J22****569', dob: '2004-03-06', startDate: '2026-10-15', resignationDate: '', bankAccount: '1810****4467', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 2, pensionSelfRate: 6 },
+      { id: '1795415310601', code: 'T1123', name: '徐巧伊', email: '', householdAddress: '', mailingAddress: '', idCard: 'K22****343', dob: '2004-03-30', startDate: '2026-11-23', resignationDate: '', bankAccount: '004-****9012', baseSalary: 36300, foodAllowance: 0, dutyAllowance: 0, dependentsCount: 0, pensionSelfRate: 6 }
     ];
 
     let employees = [];
@@ -639,6 +706,9 @@
     let monthlyBonuses = {};
     let currentMonthPayrollRows = [];
     let selectedPayrollEmpIds = new Set();
+    let selectedAttendanceIds = new Set();
+    let selectedExportMonths = new Set();
+    let userManuallyEditedExportMonths = false;
     let currentPayslipContext = null;
 
     const defaultBonusTypes = [
@@ -779,7 +849,11 @@
       const savedBonuses = localStorage.getItem('draft_monthly_bonuses');
 
       if (savedEmp) {
-        employees = JSON.parse(savedEmp);
+        employees = JSON.parse(savedEmp).map(e => ({
+          householdAddress: '',
+          mailingAddress: '',
+          ...e
+        }));
       } else {
         employees = INITIAL_SNAPSHOT_EMPLOYEES.map(e => ({ ...e }));
         localStorage.setItem('draft_employees', JSON.stringify(employees));
@@ -836,7 +910,11 @@
         const result = await res.json();
         if (result.ok && result.data) {
           if (Array.isArray(result.data.employees) && result.data.employees.length > 0) {
-            employees = result.data.employees;
+            employees = result.data.employees.map(e => ({
+              householdAddress: '',
+              mailingAddress: '',
+              ...e
+            }));
           }
           if (Array.isArray(result.data.attendance)) {
             attendance = result.data.attendance;
@@ -932,6 +1010,12 @@
         }
         return '***';
       }
+      if (type === 'address') {
+        const clean = String(str).trim();
+        if (!clean) return '';
+        const keepLen = Math.min(6, clean.length);
+        return clean.length > keepLen ? clean.substring(0, keepLen) + '****' : clean;
+      }
       return str;
     }
 
@@ -962,7 +1046,6 @@
       return true;
     }
 
-    // 判定是否達到健保規定扣款日（當月最後一日仍在職加保者方計收當月健保費）
     function isHealthInsuranceBillable(emp, currentMonthStr) {
       const [yearStr, monthStr] = currentMonthStr.split('-');
       const year = Number(yearStr);
@@ -970,12 +1053,10 @@
       const lastDayOfMonth = new Date(year, month, 0).getDate();
       const monthEndStr = `${yearStr}-${monthStr}-${String(lastDayOfMonth).padStart(2, '0')}`;
 
-      // 尚未到職（到職日晚於該月月底）
       if (emp.startDate && emp.startDate > monthEndStr) {
         return false;
       }
 
-      // 離職日早於該月最後一日（未做到月底扣款日，依健保規定當月不扣保費）
       const hasResignation = emp.resignationDate && emp.resignationDate.trim() !== '';
       if (hasResignation && emp.resignationDate < monthEndStr) {
         return false;
@@ -1099,13 +1180,20 @@
           ? `<br><span class="text-xs text-indigo-600 break-all">${maskText(emp.email, 'email')}</span>`
           : `<br><span class="text-[11px] text-slate-400">未填寫 E-MAIL</span>`;
 
+        const householdText = emp.householdAddress
+          ? `<br><span class="text-[11px] text-slate-600">戶籍：${maskText(emp.householdAddress, 'address')}</span>`
+          : `<br><span class="text-[11px] text-slate-400">戶籍：未填寫</span>`;
+        const mailingText = emp.mailingAddress
+          ? `<br><span class="text-[11px] text-slate-600">通訊：${maskText(emp.mailingAddress, 'address')}</span>`
+          : `<br><span class="text-[11px] text-slate-400">通訊：未填寫</span>`;
+
         const healthStatusLabel = ins.isHealthBillable
           ? (ins.depCount > 0 ? `含眷${ins.depCount}人` : '單人')
           : '未滿月底免扣';
 
         tbody.innerHTML += `
           <tr class="border-b border-slate-100 hover:bg-slate-50">
-            <td class="p-3 font-medium">${emp.name}<br><span class="text-xs text-slate-400">${emp.code}</span>${emailHtml}</td>
+            <td class="p-3 font-medium">${emp.name}<br><span class="text-xs text-slate-400">${emp.code}</span>${emailHtml}${householdText}${mailingText}</td>
             <td class="p-3">${maskText(emp.idCard, 'idCard')}<br><span class="text-xs text-slate-400">${emp.dob}</span></td>
             <td class="p-3">${emp.startDate}<br><span class="text-xs text-indigo-600 font-semibold">${seniorityText}</span>${resigText}</td>
             <td class="p-3">${maskText(emp.bankAccount, 'bank')}</td>
@@ -1132,33 +1220,67 @@
       });
     }
 
-    function renderAttendance() {
+    function getCurrentMonthAttendanceList() {
       const currentMonth = document.getElementById('currentMonth').value;
+      const activeEmpIds = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth)).map(e => e.id);
+      return attendance.filter(a => a.date.startsWith(currentMonth) && activeEmpIds.includes(a.empId));
+    }
+
+    function getAttendanceCategoryLabel(category) {
+      return category === 'leave' ? '請假' : '加班';
+    }
+
+    function getAttendanceTypeLabel(att) {
+      if (att.category === 'leave') {
+        return ({
+          personal: '事假 (全扣)',
+          sick: '病假 (半扣)',
+          menstrual: '生理假 (半扣)',
+          official: '公假 (不扣)'
+        })[att.type] || att.type;
+      }
+      return ({
+        weekday: '平日加班 (1.34/1.67)',
+        restday: '休息日加班',
+        holiday: '國定假日 (2倍)'
+      })[att.type] || att.type;
+    }
+
+    function renderAttendance() {
       const tbody = document.getElementById('attendanceTableBody');
       tbody.innerHTML = '';
 
-      const activeEmpIds = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth)).map(e => e.id);
-      const filtered = attendance.filter(a => a.date.startsWith(currentMonth) && activeEmpIds.includes(a.empId));
+      const filtered = getCurrentMonthAttendanceList();
+      const filteredIdsSet = new Set(filtered.map(a => a.id));
+
+      Array.from(selectedAttendanceIds).forEach(id => {
+        if (!filteredIdsSet.has(id)) {
+          selectedAttendanceIds.delete(id);
+        }
+      });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">當前月份無差勤紀錄</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">當前月份無差勤紀錄</td></tr>`;
+        updateSelectedAttendanceBadge();
         return;
       }
 
       filtered.forEach(att => {
         const emp = employees.find(e => e.id === att.empId);
-        const empName = emp ? emp.name : '未知員工';
-        let typeText = att.category === 'leave' ?
-          ({ personal: '事假 (全扣)', sick: '病假 (半扣)', menstrual: '生理假 (半扣)', official: '公假 (不扣)' }[att.type] || att.type) :
-          ({ weekday: '平日加班 (1.34/1.67)', restday: '休息日加班', holiday: '國定假日 (2倍)' }[att.type] || att.type);
+        const empName = emp ? `${emp.name} (${emp.code})` : '未知員工';
+        const typeText = getAttendanceTypeLabel(att);
+        const isChecked = selectedAttendanceIds.has(att.id);
 
         tbody.innerHTML += `
-          <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <tr class="border-b border-slate-100 hover:bg-slate-50 ${isChecked ? 'bg-indigo-50/30' : ''}">
+            <td class="p-3 text-center">
+              <input type="checkbox" class="attendance-row-cb rounded text-indigo-600 cursor-pointer" data-att-id="${att.id}" ${isChecked ? 'checked' : ''} onchange="toggleAttendanceRowSelection('${att.id}', this.checked)">
+            </td>
             <td class="p-3">${att.date}</td>
             <td class="p-3 font-medium">${empName}</td>
             <td class="p-3">
               <span class="px-2 py-1 rounded text-xs ${att.category === 'leave' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">
-                ${att.category === 'leave' ? '請假' : '加班'}
+                ${getAttendanceCategoryLabel(att.category)}
               </span>
             </td>
             <td class="p-3">${typeText}</td>
@@ -1170,9 +1292,296 @@
           </tr>
         `;
       });
+
+      updateSelectedAttendanceBadge();
+    }
+
+    function toggleAttendanceRowSelection(attId, checked) {
+      if (checked) {
+        selectedAttendanceIds.add(attId);
+      } else {
+        selectedAttendanceIds.delete(attId);
+      }
+      renderAttendance();
+    }
+
+    function toggleAllAttendanceSelection(checked) {
+      const filtered = getCurrentMonthAttendanceList();
+      selectedAttendanceIds.clear();
+      if (checked) {
+        filtered.forEach(att => selectedAttendanceIds.add(att.id));
+      }
+      renderAttendance();
+    }
+
+    function updateSelectedAttendanceBadge() {
+      const filtered = getCurrentMonthAttendanceList();
+      const count = filtered.filter(att => selectedAttendanceIds.has(att.id)).length;
+      document.querySelectorAll('.selected-attendance-count-badge').forEach(badge => {
+        badge.textContent = `${count}筆`;
+      });
+      const selectAllCb = document.getElementById('selectAllAttendanceCb');
+      if (selectAllCb) {
+        selectAllCb.checked = filtered.length > 0 && count === filtered.length;
+      }
+    }
+
+    function batchDeleteSelectedAttendance() {
+      const filtered = getCurrentMonthAttendanceList();
+      const targets = filtered.filter(att => selectedAttendanceIds.has(att.id));
+      if (targets.length === 0) {
+        alert('請先勾選至少一筆差勤紀錄再進行刪除！');
+        return;
+      }
+      if (!confirm(`確定要刪除已勾選的 ${targets.length} 筆差勤紀錄嗎？`)) {
+        return;
+      }
+      const targetIdSet = new Set(targets.map(t => t.id));
+      attendance = attendance.filter(a => !targetIdSet.has(a.id));
+      targets.forEach(t => selectedAttendanceIds.delete(t.id));
+      saveToLocal();
+      renderAll();
+    }
+
+    function exportSelectedAttendanceExcel() {
+      const filtered = getCurrentMonthAttendanceList();
+      const targets = filtered.filter(att => selectedAttendanceIds.has(att.id));
+      if (targets.length === 0) {
+        alert('請先勾選至少一筆差勤紀錄再進行匯出！');
+        return;
+      }
+
+      const currentMonth = document.getElementById('currentMonth').value || '2026-12';
+      const rows = [
+        ['序號', '日期', '工號', '姓名', '類別', '假別/加班類型', '時數 (hr)', '事由/備註']
+      ];
+
+      targets.forEach((att, idx) => {
+        const emp = employees.find(e => e.id === att.empId);
+        rows.push([
+          idx + 1,
+          att.date,
+          emp ? (emp.code || '') : '',
+          emp ? (emp.name || '') : '未知員工',
+          getAttendanceCategoryLabel(att.category),
+          getAttendanceTypeLabel(att),
+          Number(att.hours || 0),
+          att.note || ''
+        ]);
+      });
+
+      const totalHours = targets.reduce((sum, a) => sum + Number(a.hours || 0), 0);
+      rows.push(['合計', `${targets.length} 筆`, '', '', '', '', totalHours, '']);
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 8 },
+        { wch: 14 },
+        { wch: 12 },
+        { wch: 14 },
+        { wch: 10 },
+        { wch: 22 },
+        { wch: 12 },
+        { wch: 28 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, '差勤明細匯出');
+      XLSX.writeFile(wb, `${currentMonth}_所選差勤請假加班明細(${targets.length}筆).xlsx`);
+    }
+
+    function computePayrollRowForMonth(emp, targetMonth) {
+      const serviceInfo = getServiceRatio(emp, targetMonth);
+      const fullAdjustedSalary = calculateAdjustedSalary(emp, targetMonth);
+      const adjustedSalary = Math.round(fullAdjustedSalary * serviceInfo.ratio);
+      const food = Math.round(Number(emp.foodAllowance) * serviceInfo.ratio);
+      const duty = Math.round(Number(emp.dutyAllowance) * serviceInfo.ratio);
+      const fixedAllowance = food + duty;
+      const hourlyRate = (fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance)) / 240;
+
+      const empAtt = attendance.filter(a => a.empId === emp.id && a.date.startsWith(targetMonth));
+      let leaveDeduction = 0;
+      let overtimePay = 0;
+
+      empAtt.forEach(a => {
+        if (a.category === 'leave') {
+          if (a.type === 'personal') leaveDeduction += a.hours * hourlyRate;
+          if (a.type === 'sick' || a.type === 'menstrual') leaveDeduction += a.hours * hourlyRate * 0.5;
+        } else if (a.category === 'overtime') {
+          if (a.type === 'weekday') {
+            overtimePay += (Math.min(2, a.hours) * hourlyRate * 1.34) + (Math.max(0, a.hours - 2) * hourlyRate * 1.67);
+          } else if (a.type === 'holiday') {
+            overtimePay += a.hours * hourlyRate * 2.0;
+          } else {
+            overtimePay += a.hours * hourlyRate * 1.34;
+          }
+        }
+      });
+
+      leaveDeduction = Math.round(leaveDeduction);
+      overtimePay = Math.round(overtimePay);
+
+      const bonusList = getEmpBonusesList(emp, targetMonth);
+      const totalBonus = bonusList.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const bonusSummaryHtml = bonusList.length > 0 ? bonusList.map(b => `${b.name}: $${Number(b.amount).toLocaleString()}`).join('<br>') : '<span class="text-slate-400">無 (0)</span>';
+
+      const fixedTotal = fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance);
+      const ins = calculateInsuranceAndPension(fixedTotal, emp, targetMonth);
+      const insuranceDeduction = ins.laborIns + ins.healthIns + ins.pensionSelf;
+      const totalDeduction = leaveDeduction + insuranceDeduction;
+      const netPay = (adjustedSalary + fixedAllowance + totalBonus + overtimePay) - totalDeduction;
+
+      return {
+        month: targetMonth,
+        empId: emp.id,
+        code: emp.code,
+        name: emp.name,
+        idCard: emp.idCard,
+        bankAccount: emp.bankAccount,
+        householdAddress: emp.householdAddress || '',
+        mailingAddress: emp.mailingAddress || '',
+        baseSalary: adjustedSalary,
+        foodAllowance: food,
+        dutyAllowance: duty,
+        bonusList,
+        bonusSummaryHtml,
+        fixedAllowance,
+        monthlyBonus: totalBonus,
+        overtimePay,
+        leaveDeduction,
+        laborIns: ins.laborIns,
+        healthIns: ins.healthIns,
+        isHealthBillable: ins.isHealthBillable,
+        pensionSelf: ins.pensionSelf,
+        pensionRatePercent: ins.pensionRatePercent,
+        insuranceDeduction,
+        netPay,
+        serviceInfo,
+        ins
+      };
+    }
+
+    function getAvailableExportMonths() {
+      const monthSet = new Set();
+      const currentMonth = document.getElementById('currentMonth')?.value;
+      if (currentMonth) monthSet.add(currentMonth);
+
+      attendance.forEach(a => {
+        if (a && a.date && /^\d{4}-\d{2}/.test(a.date)) {
+          monthSet.add(a.date.slice(0, 7));
+        }
+      });
+
+      Object.keys(monthlyBonuses || {}).forEach(key => {
+        const parts = String(key).split('_');
+        const ym = parts[parts.length - 1];
+        if (ym && /^\d{4}-\d{2}$/.test(ym)) {
+          monthSet.add(ym);
+        }
+      });
+
+      employees.forEach(emp => {
+        if (emp.startDate && /^\d{4}-\d{2}/.test(emp.startDate)) {
+          monthSet.add(emp.startDate.slice(0, 7));
+        }
+      });
+
+      return Array.from(monthSet).sort();
+    }
+
+    function renderPayrollExportMonthCheckboxes() {
+      const container = document.getElementById('payrollExportMonthCheckboxes');
+      const badge = document.getElementById('selectedExportMonthsBadge');
+      if (!container) return;
+
+      const currentMonth = document.getElementById('currentMonth')?.value || '';
+      const availableMonths = getAvailableExportMonths();
+
+      if (!userManuallyEditedExportMonths) {
+        selectedExportMonths.clear();
+        if (currentMonth) selectedExportMonths.add(currentMonth);
+      } else {
+        Array.from(selectedExportMonths).forEach(ym => {
+          if (!availableMonths.includes(ym)) selectedExportMonths.delete(ym);
+        });
+      }
+
+      if (badge) {
+        badge.textContent = `${selectedExportMonths.size} 個月`;
+      }
+
+      if (availableMonths.length === 0) {
+        container.innerHTML = `<span class="text-xs text-slate-400">尚無可勾選之月份</span>`;
+        return;
+      }
+
+      container.innerHTML = availableMonths.map(ym => {
+        const checked = selectedExportMonths.has(ym);
+        const isCur = ym === currentMonth;
+        return `
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border cursor-pointer select-none transition ${
+            checked
+              ? 'bg-indigo-600 text-white border-indigo-600 font-semibold shadow-xs'
+              : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50'
+          }">
+            <input type="checkbox" class="export-month-cb rounded text-indigo-600 cursor-pointer" value="${ym}" ${checked ? 'checked' : ''} onchange="toggleExportMonthSelection('${ym}', this.checked)">
+            <span>${ym}</span>
+            ${isCur ? `<span class="text-[10px] px-1.5 py-0.2 rounded ${checked ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'}">當月</span>` : ''}
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleExportMonthSelection(ym, checked) {
+      userManuallyEditedExportMonths = true;
+      if (checked) {
+        selectedExportMonths.add(ym);
+      } else {
+        selectedExportMonths.delete(ym);
+      }
+      renderPayrollExportMonthCheckboxes();
+    }
+
+    function selectCurrentPayrollMonthOnly() {
+      const currentMonth = document.getElementById('currentMonth')?.value || '';
+      userManuallyEditedExportMonths = true;
+      selectedExportMonths.clear();
+      if (currentMonth) selectedExportMonths.add(currentMonth);
+      renderPayrollExportMonthCheckboxes();
+    }
+
+    function selectAllAvailableExportMonths(checked) {
+      userManuallyEditedExportMonths = true;
+      selectedExportMonths.clear();
+      if (checked) {
+        getAvailableExportMonths().forEach(ym => selectedExportMonths.add(ym));
+      }
+      renderPayrollExportMonthCheckboxes();
+    }
+
+    function getTargetExportMonths() {
+      const months = Array.from(selectedExportMonths).sort();
+      if (months.length > 0) return months;
+      const cur = document.getElementById('currentMonth')?.value;
+      return cur ? [cur] : [];
+    }
+
+    function getPayrollRowsForSelectedMonths(filterSelectedEmp = true) {
+      const targetMonths = getTargetExportMonths();
+      const aggregated = [];
+
+      targetMonths.forEach(ym => {
+        const activeEmps = employees.filter(emp => isEmployeeActiveInMonth(emp, ym));
+        activeEmps.forEach(emp => {
+          if (filterSelectedEmp && !selectedPayrollEmpIds.has(emp.id)) return;
+          aggregated.push(computePayrollRowForMonth(emp, ym));
+        });
+      });
+
+      return { months: targetMonths, rows: aggregated };
     }
 
     function renderPayroll() {
+      renderPayrollExportMonthCheckboxes();
       const currentMonth = document.getElementById('currentMonth').value;
       const tbody = document.getElementById('payrollTableBody');
       tbody.innerHTML = '';
@@ -1181,11 +1590,9 @@
       const activeEmployees = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth));
       const activeIdsSet = new Set(activeEmployees.map(e => e.id));
 
-      // 首次載入或切換月份時，若尚未有勾選紀錄則預設全選在職員工
       if (selectedPayrollEmpIds.size === 0 && activeEmployees.length > 0 && !renderPayroll._userCleared) {
         activeEmployees.forEach(e => selectedPayrollEmpIds.add(e.id));
       }
-      // 清除已不在當月在職名單的 ID
       Array.from(selectedPayrollEmpIds).forEach(id => {
         if (!activeIdsSet.has(id)) selectedPayrollEmpIds.delete(id);
       });
@@ -1198,62 +1605,9 @@
       }
 
       activeEmployees.forEach(emp => {
-        const serviceInfo = getServiceRatio(emp, currentMonth);
-        const fullAdjustedSalary = calculateAdjustedSalary(emp, currentMonth);
-        const adjustedSalary = Math.round(fullAdjustedSalary * serviceInfo.ratio);
-        const food = Math.round(Number(emp.foodAllowance) * serviceInfo.ratio);
-        const duty = Math.round(Number(emp.dutyAllowance) * serviceInfo.ratio);
-        const fixedAllowance = food + duty;
-        const hourlyRate = (fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance)) / 240;
-
-        const empAtt = attendance.filter(a => a.empId === emp.id && a.date.startsWith(currentMonth));
-        let leaveDeduction = 0;
-        let overtimePay = 0;
-
-        empAtt.forEach(a => {
-          if (a.category === 'leave') {
-            if (a.type === 'personal') leaveDeduction += a.hours * hourlyRate;
-            if (a.type === 'sick' || a.type === 'menstrual') leaveDeduction += a.hours * hourlyRate * 0.5;
-          } else if (a.category === 'overtime') {
-            if (a.type === 'weekday') {
-              overtimePay += (Math.min(2, a.hours) * hourlyRate * 1.34) + (Math.max(0, a.hours - 2) * hourlyRate * 1.67);
-            } else if (a.type === 'holiday') {
-              overtimePay += a.hours * hourlyRate * 2.0;
-            } else {
-              overtimePay += a.hours * hourlyRate * 1.34;
-            }
-          }
-        });
-
-        leaveDeduction = Math.round(leaveDeduction);
-        overtimePay = Math.round(overtimePay);
-
-        const bonusList = getEmpBonusesList(emp, currentMonth);
-        const totalBonus = bonusList.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        const bonusSummaryHtml = bonusList.length > 0 ? bonusList.map(b => `${b.name}: $${Number(b.amount).toLocaleString()}`).join('<br>') : '<span class="text-slate-400">無 (0)</span>';
-
-        const fixedTotal = fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance);
-        const ins = calculateInsuranceAndPension(fixedTotal, emp, currentMonth);
-        const insuranceDeduction = ins.laborIns + ins.healthIns + ins.pensionSelf;
-        const totalDeduction = leaveDeduction + insuranceDeduction;
-        const netPay = (adjustedSalary + fixedAllowance + totalBonus + overtimePay) - totalDeduction;
-
+        const rowData = computePayrollRowForMonth(emp, currentMonth);
         const isChecked = selectedPayrollEmpIds.has(emp.id);
-
-        currentMonthPayrollRows.push({
-          empId: emp.id,
-          code: emp.code,
-          name: emp.name,
-          idCard: emp.idCard,
-          bankAccount: emp.bankAccount,
-          baseSalary: adjustedSalary,
-          fixedAllowance,
-          monthlyBonus: totalBonus,
-          overtimePay,
-          leaveDeduction,
-          insuranceDeduction,
-          netPay
-        });
+        currentMonthPayrollRows.push(rowData);
 
         tbody.innerHTML += `
           <tr class="border-b border-slate-100 hover:bg-slate-50 ${isChecked ? '' : 'opacity-65'}">
@@ -1262,20 +1616,20 @@
             </td>
             <td class="p-3 font-medium">${emp.name}<br><span class="text-xs text-slate-400">${emp.code}</span></td>
             <td class="p-3">
-              NT$ ${adjustedSalary.toLocaleString()}
-              ${serviceInfo.isPartial ? `<br><span class="text-[10px] text-amber-600 font-bold">(${serviceInfo.statusText})</span>` : ''}
+              NT$ ${rowData.baseSalary.toLocaleString()}
+              ${rowData.serviceInfo.isPartial ? `<br><span class="text-[10px] text-amber-600 font-bold">(${rowData.serviceInfo.statusText})</span>` : ''}
             </td>
-            <td class="p-3">NT$ ${fixedAllowance.toLocaleString()}</td>
+            <td class="p-3">NT$ ${rowData.fixedAllowance.toLocaleString()}</td>
             <td class="p-3 text-xs text-amber-600 font-medium leading-relaxed">
-              ${bonusSummaryHtml}
+              ${rowData.bonusSummaryHtml}
             </td>
-            <td class="p-3 text-emerald-600 font-medium">NT$ ${overtimePay.toLocaleString()}</td>
-            <td class="p-3 text-red-500">- NT$ ${leaveDeduction.toLocaleString()}</td>
+            <td class="p-3 text-emerald-600 font-medium">NT$ ${rowData.overtimePay.toLocaleString()}</td>
+            <td class="p-3 text-red-500">- NT$ ${rowData.leaveDeduction.toLocaleString()}</td>
             <td class="p-3 text-red-500 text-xs">
-              勞保: $${ins.laborIns.toLocaleString()} / 健保: $${ins.healthIns.toLocaleString()}${!ins.isHealthBillable ? ' (免扣)' : ''}<br>
-              自提: $${ins.pensionSelf.toLocaleString()} (${ins.pensionRatePercent}%)
+              勞保: $${rowData.laborIns.toLocaleString()} / 健保: $${rowData.healthIns.toLocaleString()}${!rowData.isHealthBillable ? ' (免扣)' : ''}<br>
+              自提: $${rowData.pensionSelf.toLocaleString()} (${rowData.pensionRatePercent}%)
             </td>
-            <td class="p-3 text-base font-bold text-indigo-700">NT$ ${netPay.toLocaleString()}</td>
+            <td class="p-3 text-base font-bold text-indigo-700">NT$ ${rowData.netPay.toLocaleString()}</td>
             <td class="p-3 text-right space-y-1">
               <button onclick="openBonusModal('${emp.id}')" class="bg-amber-50 text-amber-600 hover:bg-amber-100 active:bg-amber-200 px-2.5 py-1 rounded-lg text-xs font-semibold transition block w-full text-center">後台調整</button>
               <button onclick="openPayslipModal('${emp.id}')" class="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 active:bg-indigo-200 px-2.5 py-1 rounded-lg text-xs font-semibold transition block w-full text-center">薪資單</button>
@@ -1312,13 +1666,136 @@
     }
 
     function updateSelectedPayrollBadge() {
-      const badge = document.getElementById('selectedPayrollCountBadge');
       const selectAllCb = document.getElementById('selectAllPayrollCb');
       const count = currentMonthPayrollRows.filter(r => selectedPayrollEmpIds.has(r.empId)).length;
-      if (badge) badge.textContent = `${count}人`;
+      document.querySelectorAll('.selected-payroll-count-badge').forEach(badge => {
+        badge.textContent = `${count}人`;
+      });
       if (selectAllCb) {
         selectAllCb.checked = currentMonthPayrollRows.length > 0 && count === currentMonthPayrollRows.length;
       }
+    }
+
+    function extractPostalAndAddress(rawAddress) {
+      const clean = String(rawAddress || '').trim();
+      if (!clean) return { postalCode: '', address: '' };
+      const match = clean.match(/^(\d{3,6})\s*(.*)$/);
+      if (match) {
+        return {
+          postalCode: match[1],
+          address: (match[2] || clean).trim()
+        };
+      }
+      return { postalCode: '', address: clean };
+    }
+
+    function getMonthLabelRange(months) {
+      if (!months || months.length === 0) return '2026-12';
+      if (months.length === 1) return months[0];
+      return `${months[0]}至${months[months.length - 1]}(共${months.length}個月)`;
+    }
+
+    function exportIncomeDeclarationExcel() {
+      const { months, rows: selectedRows } = getPayrollRowsForSelectedMonths(true);
+      if (months.length === 0) {
+        alert('請先勾選至少一個匯出月份！');
+        return;
+      }
+      if (selectedRows.length === 0) {
+        alert('請先勾選至少一位員工，再匯出申報格式 Excel！');
+        return;
+      }
+
+      const headers = [
+        '類別', '所得人代號', '所得人姓名', '身分證號', '錯誤註記', '郵遞區號', '地址',
+        '憑單填發方式', '證號別', '年度', '月份', '薪資', '年終獎金', '獎金', '超額獎金',
+        '補充保費', '公司提繳', '自願提繳', '所得稅', '應稅伙食', '免稅伙食', '免稅加班',
+        '其他加項', '其他減項', '員工負擔勞保', '員工負擔健保', '應稅加班', '護照號碼',
+        '出生日期', '給付日期', '執行(其他)業務業別', '核准國稅局', '核准日期', '核准文號', '淨利率'
+      ];
+
+      const sheetData = [headers];
+
+      selectedRows.forEach(row => {
+        const [yearStr, monthStr] = String(row.month || '').split('-');
+        const rocYear = Number(yearStr) - 1911;
+        const monthNum = Number(monthStr);
+        const addrSource = row.householdAddress || row.mailingAddress || '';
+        const { postalCode, address } = extractPostalAndAddress(addrSource);
+
+        let yearEndBonus = 0;
+        let otherBonus = 0;
+        let extraFoodAllowance = 0;
+
+        (row.bonusList || []).forEach(b => {
+          const bName = String(b.name || '').trim();
+          const bAmt = Number(b.amount || 0);
+          if (!bAmt) return;
+          if (bName.includes('年終')) {
+            yearEndBonus += bAmt;
+          } else if (bName.includes('伙食')) {
+            extraFoodAllowance += bAmt;
+          } else {
+            otherBonus += bAmt;
+          }
+        });
+
+        const taxFreeFood = Number(row.foodAllowance || 0) + extraFoodAllowance;
+
+        const rowCells = [
+          '50',
+          row.code || '',
+          row.name || '',
+          row.idCard || '',
+          '',
+          postalCode,
+          address,
+          '',
+          '',
+          rocYear > 0 ? rocYear : '',
+          monthNum || '',
+          Number(row.baseSalary || 0),
+          yearEndBonus > 0 ? yearEndBonus : '',
+          otherBonus > 0 ? otherBonus : '',
+          '',
+          '',
+          '',
+          Number(row.pensionSelf || 0) > 0 ? Number(row.pensionSelf) : '',
+          '',
+          '',
+          taxFreeFood > 0 ? taxFreeFood : '',
+          Number(row.overtimePay || 0) > 0 ? Number(row.overtimePay) : '',
+          Number(row.dutyAllowance || 0) > 0 ? Number(row.dutyAllowance) : '',
+          Number(row.leaveDeduction || 0) > 0 ? Number(row.leaveDeduction) : '',
+          Number(row.laborIns || 0) > 0 ? Number(row.laborIns) : '',
+          Number(row.healthIns || 0) > 0 ? Number(row.healthIns) : '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          ''
+        ];
+
+        sheetData.push(rowCells);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
+      ws['!cols'] = headers.map((h, idx) => {
+        if (idx === 6) return { wch: 32 };
+        if (idx === 3) return { wch: 16 };
+        if (idx === 2) return { wch: 12 };
+        return { wch: Math.max(10, h.length + 3) };
+      });
+
+      XLSX.utils.book_append_sheet(wb, ws, '薪資申報格式');
+      const monthLabel = getMonthLabelRange(months);
+      XLSX.writeFile(wb, `${monthLabel}_薪資申報格式(${selectedRows.length}筆).xlsx`);
     }
 
     function getDefaultRocDateStr() {
@@ -1330,14 +1807,18 @@
     }
 
     function openTransferExportModal() {
-      const selectedRows = currentMonthPayrollRows.filter(r => selectedPayrollEmpIds.has(r.empId));
+      const { months, rows: selectedRows } = getPayrollRowsForSelectedMonths(true);
+      if (months.length === 0) {
+        alert('請先勾選至少一個匯出月份！');
+        return;
+      }
       if (selectedRows.length === 0) {
         alert('請先勾選至少一位員工，再匯出撥帳 Excel！');
         return;
       }
       const totalAmount = selectedRows.reduce((sum, r) => sum + Number(r.netPay || 0), 0);
       document.getElementById('tex_transferDate').value = getDefaultRocDateStr();
-      document.getElementById('tex_previewCount').textContent = `已選 ${selectedRows.length} 位員工`;
+      document.getElementById('tex_previewCount').textContent = `已選 ${months.length} 個月 / ${selectedRows.length} 筆明細`;
       document.getElementById('tex_previewTotal').textContent = `總金額：NT$ ${totalAmount.toLocaleString()}`;
       document.getElementById('transferExportModal').classList.remove('hidden');
       document.getElementById('transferExportModal').classList.add('flex');
@@ -1350,9 +1831,9 @@
 
     function exportSelectedPayrollExcel(event) {
       event.preventDefault();
-      const selectedRows = currentMonthPayrollRows.filter(r => selectedPayrollEmpIds.has(r.empId));
-      if (selectedRows.length === 0) {
-        alert('尚未勾選任何員工！');
+      const { months, rows: selectedRows } = getPayrollRowsForSelectedMonths(true);
+      if (months.length === 0 || selectedRows.length === 0) {
+        alert('請先勾選匯出月份與員工！');
         return;
       }
 
@@ -1361,16 +1842,14 @@
       const transferDate = document.getElementById('tex_transferDate').value.trim();
       const summaryCode = document.getElementById('tex_summaryCode').value.trim() || '014';
       const companyAccount = document.getElementById('tex_companyAccount').value.trim();
-      const currentMonth = document.getElementById('currentMonth').value;
 
       const totalCount = selectedRows.length;
       const totalAmount = selectedRows.reduce((sum, r) => sum + Number(r.netPay || 0), 0);
 
-      // 依圖片版面建構第 1~6 列標題與第 7 列起明細
       const sheetData = [
         [companyName, '', '', '', '', '', '', '', '', '', ''],
-        ['代理編號', '撥帳日', '摘要', '', '', '', '', '', '', '', ''],
-        [agentCode, transferDate, summaryCode, '', '', '', '', '', '', '', ''],
+        ['代理編號', '撥帳日', '摘要', '匯出月份', '', '', '', '', '', '', ''],
+        [agentCode, transferDate, summaryCode, months.join(', '), '', '', '', '', '', '', ''],
         ['公司帳號', '總筆數', '總金額', '', '', '', '', '', '', '', ''],
         [companyAccount, totalCount, `NT$${totalAmount.toLocaleString()}`, '', '', '', '', '', '', '', ''],
         [
@@ -1390,9 +1869,10 @@
 
       selectedRows.forEach(row => {
         const cleanAmount = Math.max(0, Math.round(Number(row.netPay || 0)));
+        const tagCode = months.length > 1 && row.month ? `${row.code || ''}_${row.month}` : (row.code || '');
         sheetData.push([
           row.bankAccount || '',
-          row.code || '',
+          tagCode,
           `NT$${cleanAmount.toLocaleString()}`,
           row.idCard || '',
           'AA',
@@ -1408,13 +1888,12 @@
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(sheetData);
 
-      // 合併公司名稱橫幅 (A1:D1) 與設定欄位寬度
       ws['!merges'] = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }
       ];
       ws['!cols'] = [
         { wch: 22 },
-        { wch: 16 },
+        { wch: 18 },
         { wch: 18 },
         { wch: 28 },
         { wch: 10 },
@@ -1427,7 +1906,8 @@
       ];
 
       XLSX.utils.book_append_sheet(wb, ws, '薪資撥帳清單');
-      const fileName = `${currentMonth}_所選員工薪資撥帳(${totalCount}人).xlsx`;
+      const monthLabel = getMonthLabelRange(months);
+      const fileName = `${monthLabel}_所選員工薪資撥帳(${totalCount}筆).xlsx`;
       XLSX.writeFile(wb, fileName);
 
       closeTransferExportModal();
@@ -1494,6 +1974,8 @@
         document.getElementById('emp_name').value = emp.name;
         document.getElementById('emp_idCard').value = emp.idCard;
         document.getElementById('emp_email').value = emp.email || '';
+        document.getElementById('emp_householdAddress').value = emp.householdAddress || '';
+        document.getElementById('emp_mailingAddress').value = emp.mailingAddress || '';
         document.getElementById('emp_dob').value = emp.dob;
         document.getElementById('emp_startDate').value = emp.startDate;
         document.getElementById('emp_resignationDate').value = emp.resignationDate || '';
@@ -1508,6 +1990,8 @@
         document.getElementById('emp_id').value = '';
         document.getElementById('emp_code').value = `T2026${String(employees.length + 1).padStart(4, '0')}`;
         document.getElementById('emp_email').value = '';
+        document.getElementById('emp_householdAddress').value = '';
+        document.getElementById('emp_mailingAddress').value = '';
         document.getElementById('emp_foodAllowance').value = 0;
         document.getElementById('emp_dutyAllowance').value = 0;
         document.getElementById('emp_dependentsCount').value = 0;
@@ -1533,6 +2017,8 @@
         name: document.getElementById('emp_name').value,
         idCard: document.getElementById('emp_idCard').value,
         email: document.getElementById('emp_email').value.trim(),
+        householdAddress: document.getElementById('emp_householdAddress').value.trim(),
+        mailingAddress: document.getElementById('emp_mailingAddress').value.trim(),
         dob: document.getElementById('emp_dob').value,
         startDate: document.getElementById('emp_startDate').value,
         resignationDate: document.getElementById('emp_resignationDate').value,
@@ -1647,7 +2133,7 @@
       renderAll();
     }
 
-    // --- 差勤 CRUD ---
+    // --- 差勤 CRUD 與 智慧匯入（支援 Excel .xlsx/.xls 與 CSV） ---
     function openAttendanceModal() {
       if (employees.length === 0) {
         alert('請先新增至少一位員工才能登錄差勤紀錄！');
@@ -1707,9 +2193,458 @@
     function deleteAttendance(attId) {
       if (confirm('確定要刪除這筆差勤紀錄嗎？')) {
         attendance = attendance.filter(a => a.id !== attId);
+        selectedAttendanceIds.delete(attId);
         saveToLocal();
         renderAll();
       }
+    }
+
+    function getDefaultImportYear() {
+      const monthEl = document.getElementById('currentMonth');
+      const val = monthEl && monthEl.value ? monthEl.value : '2026-11';
+      const y = Number(String(val).split('-')[0]);
+      return Number.isFinite(y) && y > 1900 ? y : 2026;
+    }
+
+    function normalizeAttendanceDate(rawVal, fallbackYear = null) {
+      if (rawVal === undefined || rawVal === null || rawVal === '') return '';
+      const defaultYear = fallbackYear || getDefaultImportYear();
+
+      if (typeof rawVal === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+        const d = XLSX.SSF.parse_date_code(rawVal);
+        if (d && d.y && d.m && d.d) {
+          return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+        }
+      }
+
+      // 去除星期標註如 (五)、（一）、週五等，並統一斜線為 '-'
+      const cleaned = String(rawVal)
+        .replace(/[（(][^）)]*[）)]/g, ' ')
+        .replace(/週[一二三四五六日天]|禮拜[一二三四五六日天]/g, ' ')
+        .replace(/\//g, '-')
+        .trim();
+
+      const ymdMatch = cleaned.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (ymdMatch) {
+        return `${ymdMatch[1]}-${String(Number(ymdMatch[2])).padStart(2, '0')}-${String(Number(ymdMatch[3])).padStart(2, '0')}`;
+      }
+
+      const rocMatch = cleaned.match(/(\d{2,3})-(\d{1,2})-(\d{1,2})/);
+      if (rocMatch) {
+        const adYear = Number(rocMatch[1]) + 1911;
+        return `${adYear}-${String(Number(rocMatch[2])).padStart(2, '0')}-${String(Number(rocMatch[3])).padStart(2, '0')}`;
+      }
+
+      // 支援照片中的「M/D」或「M-D」格式（如 7/31、10/1、11/6）
+      const mdMatch = cleaned.match(/(\d{1,2})-(\d{1,2})/);
+      if (mdMatch) {
+        const mm = Number(mdMatch[1]);
+        const dd = Number(mdMatch[2]);
+        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+          return `${defaultYear}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        }
+      }
+
+      return '';
+    }
+
+    function expandAttendanceDateEntries(rawDateVal, rawTimeVal, rawHoursVal, rawNoteVal) {
+      const defaultYear = getDefaultImportYear();
+      const baseHours = Number(String(rawHoursVal ?? '').replace(/,/g, '').trim());
+      const noteText = String(rawNoteVal ?? '').trim();
+      const timeText = String(rawTimeVal ?? '').trim();
+
+      const composeNote = (extra) => {
+        const parts = [];
+        if (noteText) parts.push(noteText);
+        if (timeText && !noteText.includes(timeText)) parts.push(`時段 ${timeText}`);
+        if (extra && !parts.join(' ').includes(extra)) parts.push(extra);
+        return parts.join('；');
+      };
+
+      const rawStr = String(rawDateVal ?? '').trim();
+      // 檢查是否有日期區間，例如「8/31 (一) - 9/4 (五)」
+      const rangeParts = rawStr.split(/\s*(?:-|~|～|至|到)\s*/).filter(Boolean);
+      if (rangeParts.length >= 2) {
+        const startDateStr = normalizeAttendanceDate(rangeParts[0], defaultYear);
+        const endDateStr = normalizeAttendanceDate(rangeParts[rangeParts.length - 1], defaultYear);
+        if (startDateStr && endDateStr && startDateStr <= endDateStr) {
+          const sDate = new Date(startDateStr + 'T00:00:00');
+          const eDate = new Date(endDateStr + 'T00:00:00');
+          const dayMs = 24 * 60 * 60 * 1000;
+          const totalDays = Math.floor((eDate - sDate) / dayMs) + 1;
+
+          if (totalDays > 1 && totalDays <= 62 && !Number.isNaN(baseHours) && baseHours > 0) {
+            // 依各曆月天數分配時數（若跨月則按各月實際天數拆分，否則落在起始日）
+            const perMonthHours = new Map();
+            const perMonthFirstDate = new Map();
+            for (let dIdx = 0; dIdx < totalDays; dIdx++) {
+              const cur = new Date(sDate.getTime() + dIdx * dayMs);
+              const ym = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}`;
+              const ymd = `${ym}-${String(cur.getDate()).padStart(2, '0')}`;
+              perMonthHours.set(ym, (perMonthHours.get(ym) || 0) + 1);
+              if (!perMonthFirstDate.has(ym)) {
+                perMonthFirstDate.set(ym, ymd);
+              }
+            }
+
+            if (perMonthHours.size > 1) {
+              const entries = [];
+              let allocated = 0;
+              const ymList = Array.from(perMonthHours.keys());
+              ymList.forEach((ym, idx) => {
+                const daysInYm = perMonthHours.get(ym);
+                const hrs = idx === ymList.length - 1
+                  ? Math.round((baseHours - allocated) * 100) / 100
+                  : Math.round(((baseHours * daysInYm) / totalDays) * 10) / 10;
+                allocated = Math.round((allocated + hrs) * 100) / 100;
+                if (hrs > 0) {
+                  entries.push({
+                    dateStr: perMonthFirstDate.get(ym),
+                    hours: hrs,
+                    note: composeNote(`假單區間 ${rawStr}（${daysInYm}/${totalDays}天）`)
+                  });
+                }
+              });
+              if (entries.length > 0) return entries;
+            }
+
+            return [{
+              dateStr: startDateStr,
+              hours: baseHours,
+              note: composeNote(`假單區間 ${rawStr}（共${totalDays}天）`)
+            }];
+          }
+        }
+      }
+
+      const singleDate = normalizeAttendanceDate(rawDateVal, defaultYear);
+      if (!singleDate) return [];
+      return [{
+        dateStr: singleDate,
+        hours: baseHours,
+        note: composeNote('')
+      }];
+    }
+
+    function resolveEmployeeByIdentifier(rawEmp) {
+      const key = String(rawEmp || '').trim();
+      if (!key) return null;
+      const codePartMatch = key.match(/\(([^)]+)\)\s*$/);
+      const extractedCode = codePartMatch ? codePartMatch[1].trim() : '';
+      const namePart = key.replace(/\s*\([^)]+\)\s*$/, '').trim();
+
+      return (
+        employees.find(e => e.id === key) ||
+        employees.find(e => String(e.code || '').trim().toLowerCase() === key.toLowerCase()) ||
+        (extractedCode ? employees.find(e => String(e.code || '').trim().toLowerCase() === extractedCode.toLowerCase()) : null) ||
+        employees.find(e => String(e.name || '').trim() === key) ||
+        (namePart ? employees.find(e => String(e.name || '').trim() === namePart) : null) ||
+        null
+      );
+    }
+
+    function parseAttendanceCategoryAndType(rawCategory, rawType) {
+      const catStr = String(rawCategory || '').trim().toLowerCase();
+      const typeStr = String(rawType || '').trim().toLowerCase();
+
+      let category = '';
+      if (['leave', '請假', '假別', '休假', '病假', '事假', '生理假', '公假', '特休', '喪假', '婚假'].some(k => catStr.includes(k))) {
+        category = 'leave';
+      } else if (['overtime', '加班', '延時', '平日加班', '休息日加班', '國定假日', '例假日'].some(k => catStr.includes(k))) {
+        category = 'overtime';
+      }
+
+      let type = '';
+      if (['personal', '事假'].some(k => typeStr.includes(k))) {
+        type = 'personal';
+        category = category || 'leave';
+      } else if (['sick', '病假'].some(k => typeStr.includes(k))) {
+        type = 'sick';
+        category = category || 'leave';
+      } else if (['menstrual', '生理假', '月經假'].some(k => typeStr.includes(k))) {
+        type = 'menstrual';
+        category = category || 'leave';
+      } else if (['official', '公假'].some(k => typeStr.includes(k))) {
+        type = 'official';
+        category = category || 'leave';
+      } else if (['holiday', '國定', '假日', '例假'].some(k => typeStr.includes(k))) {
+        type = 'holiday';
+        category = category || 'overtime';
+      } else if (['restday', 'rest', '休息日', '六', '日'].some(k => typeStr.includes(k))) {
+        type = 'restday';
+        category = category || 'overtime';
+      } else if (['weekday', '平日', '一般加班', '加班'].some(k => typeStr.includes(k))) {
+        type = 'weekday';
+        category = category || 'overtime';
+      }
+
+      if (!category) {
+        if (typeStr) category = 'leave';
+      }
+      if (!type && category === 'leave') type = 'personal';
+      if (!type && category === 'overtime') type = 'weekday';
+
+      return { category, type };
+    }
+
+    function parseCSVRows(csvText) {
+      const rows = [];
+      let currentRow = [];
+      let currentVal = '';
+      let inQuotes = false;
+      const text = String(csvText || '').replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const nextCh = text[i + 1];
+        if (ch === '"') {
+          if (inQuotes && nextCh === '"') {
+            currentVal += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          currentRow.push(currentVal);
+          currentVal = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && nextCh === '\n') i++;
+          currentRow.push(currentVal);
+          rows.push(currentRow);
+          currentRow = [];
+          currentVal = '';
+        } else {
+          currentVal += ch;
+        }
+      }
+      if (currentVal.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentVal);
+        rows.push(currentRow);
+      }
+      return rows;
+    }
+
+    function processAttendanceMatrixRows(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return { added: 0, updated: 0, skipped: 0, unmatchedEmps: [] };
+      }
+
+      // 照片相應假單明細表欄位：序號、姓名、日期、時間、時數 (hr)、假別、原由、簽名
+      const headerKeywords = ['序號', '日期', 'date', '員工', '姓名', '工號', 'emp', '時間', '類別', 'category', '假別', '類型', 'type', '時數', 'hr', 'hours', '原由', '備註', '事由', 'note', '簽名'];
+      let headerRowIdx = -1;
+      for (let r = 0; r < Math.min(8, rows.length); r++) {
+        const row = rows[r] || [];
+        const matchCnt = row.filter(cell => {
+          const s = String(cell || '').trim().toLowerCase();
+          return s && headerKeywords.some(kw => s.includes(kw));
+        }).length;
+        if (matchCnt >= 2) {
+          headerRowIdx = r;
+          break;
+        }
+      }
+
+      // 預設對照照片表格欄序：0=序號, 1=姓名, 2=日期, 3=時間, 4=時數(hr), 5=假別, 6=原由, 7=簽名
+      let colMap = {
+        seq: 0,
+        emp: 1,
+        date: 2,
+        time: 3,
+        hours: 4,
+        type: 5,
+        note: 6,
+        signer: 7,
+        category: -1
+      };
+
+      if (headerRowIdx !== -1) {
+        const headers = (rows[headerRowIdx] || []).map(h => String(h || '').replace(/\s+/g, '').toLowerCase());
+        const findCol = (kws, fallback) => {
+          const found = headers.findIndex(h => kws.some(kw => h.includes(kw)));
+          return found !== -1 ? found : fallback;
+        };
+        colMap.seq = findCol(['序號', '編號', 'no', 'seq'], 0);
+        colMap.emp = findCol(['姓名', '員工', '工號', '人員', 'empid', 'emp'], 1);
+        colMap.date = findCol(['日期', 'date', '差勤日', '請假日期', '加班日期'], 2);
+        colMap.time = findCol(['時間', '時段', 'time'], -1);
+        colMap.hours = findCol(['時數', 'hr', '小時', 'hours', 'hour'], 4);
+        colMap.category = findCol(['類別', 'category', '性質', '差勤別'], -1);
+        colMap.type = findCol(['假別', '加班類型', '加班別', '類型', 'type', '項目'], 5);
+        colMap.note = findCol(['原由', '事由', '備註', '說明', 'note', 'remark'], 6);
+        colMap.signer = findCol(['簽名', '簽核', 'sign'], -1);
+      }
+
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      const unmatchedEmpsSet = new Set();
+
+      const startRow = headerRowIdx !== -1 ? headerRowIdx + 1 : 0;
+
+      for (let i = startRow; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.every(c => c === undefined || c === null || String(c).trim() === '')) {
+          continue;
+        }
+
+        const getCol = (idx, fallbackIdx) => {
+          if (idx >= 0 && idx < row.length) return row[idx];
+          if (headerRowIdx === -1 && fallbackIdx >= 0 && fallbackIdx < row.length) return row[fallbackIdx];
+          return '';
+        };
+
+        const rawSeq = String(getCol(colMap.seq, 0) ?? '').trim();
+        const rawEmp = getCol(colMap.emp, 1);
+        const rawDate = getCol(colMap.date, 2);
+        const rawTime = getCol(colMap.time, 3);
+        const rawHours = getCol(colMap.hours, 4);
+        const rawType = getCol(colMap.type, 5);
+        const rawNote = getCol(colMap.note, 6);
+        const rawSigner = getCol(colMap.signer, 7);
+
+        // 略過表尾「合計」列或非數字序號列（有日期或員工欄時才判斷合計）
+        if (rawSeq.includes('合計') || String(rawEmp ?? '').trim().includes('合計') || String(rawEmp ?? '').includes('筆')) {
+          continue;
+        }
+
+        const emp = resolveEmployeeByIdentifier(rawEmp);
+        const { category, type } = parseAttendanceCategoryAndType(getCol(colMap.category, -1), rawType);
+        const signerStr = String(rawSigner ?? '').trim();
+        const combinedNote = signerStr ? `${String(rawNote ?? '').trim()}${String(rawNote ?? '').trim() ? ' ' : ''}(簽名:${signerStr})` : String(rawNote ?? '').trim();
+        const expandedEntries = expandAttendanceDateEntries(rawDate, rawTime, rawHours, combinedNote);
+
+        if (!emp || !category || expandedEntries.length === 0) {
+          if (!emp && String(rawEmp || '').trim() && !String(rawEmp || '').includes('合計')) {
+            unmatchedEmpsSet.add(String(rawEmp).trim());
+          }
+          skipped++;
+          continue;
+        }
+
+        let rowHasValidEntry = false;
+        expandedEntries.forEach((entry, eIdx) => {
+          if (!entry.dateStr || Number.isNaN(entry.hours) || entry.hours <= 0) {
+            skipped++;
+            return;
+          }
+          rowHasValidEntry = true;
+
+          const existingIdx = attendance.findIndex(
+            a => a.empId === emp.id && a.date === entry.dateStr && a.category === category && a.type === type
+          );
+
+          if (existingIdx !== -1) {
+            attendance[existingIdx] = {
+              ...attendance[existingIdx],
+              hours: entry.hours,
+              note: entry.note || attendance[existingIdx].note || ''
+            };
+            updated++;
+          } else {
+            attendance.push({
+              id: `${Date.now()}_${i}_${eIdx}_${Math.random().toString(36).slice(2, 6)}`,
+              empId: emp.id,
+              date: entry.dateStr,
+              category,
+              type,
+              hours: entry.hours,
+              note: entry.note
+            });
+            added++;
+          }
+        });
+
+        if (!rowHasValidEntry) {
+          skipped++;
+        }
+      }
+
+      return {
+        added,
+        updated,
+        skipped,
+        unmatchedEmps: Array.from(unmatchedEmpsSet)
+      };
+    }
+
+    function handleAttendanceImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const fileName = String(file.name || '').toLowerCase();
+      const finalizeImport = (rows) => {
+        const summary = processAttendanceMatrixRows(rows);
+        if (summary.added > 0 || summary.updated > 0) {
+          saveToLocal();
+          renderAll();
+        }
+        let msg = `差勤匯入完成！\n新增：${summary.added} 筆\n更新：${summary.updated} 筆\n略過：${summary.skipped} 筆`;
+        if (summary.unmatchedEmps.length > 0) {
+          msg += `\n\n查無對應員工（請先確認工號或姓名）：${summary.unmatchedEmps.join('、')}`;
+        }
+        alert(msg);
+      };
+
+      if (fileName.endsWith('.csv')) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const rows = parseCSVRows(e.target.result);
+            finalizeImport(rows);
+          } catch (err) {
+            console.error(err);
+            alert('解析 CSV 失敗，請確認檔案格式與編碼。');
+          }
+        };
+        reader.readAsText(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            finalizeImport(rows);
+          } catch (err) {
+            console.error(err);
+            alert('解析 Excel 失敗，請確認檔案格式（.xlsx / .xls）。');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      event.target.value = '';
+    }
+
+    function downloadAttendanceTemplateExcel() {
+      const currentMonth = document.getElementById('currentMonth').value || '2026-11';
+      const monthNum = Number(String(currentMonth).split('-')[1] || 11);
+      const sampleEmp = employees[0] || { code: 'T701', name: '戴葳葳' };
+      const rows = [
+        ['草圖設計工作室假單明細表', '', '', '', '', '', '', ''],
+        ['序號', '姓名', '日期', '時間', '時數 (hr)', '假別', '原由', '簽名'],
+        [1, sampleEmp.name, `${monthNum}/6 (五)`, '12:00-16:30', 3.5, '病假', '身體不適', sampleEmp.name],
+        [2, sampleEmp.name, `${monthNum}/16 (一)`, '7:30-16:30', 8.0, '生理假', '身體不適', sampleEmp.name],
+        [3, sampleEmp.name, `${monthNum}/23 (一)`, '7:30-16:30', 8.0, '事假', '', sampleEmp.name],
+        ['合計', '3 筆', '', '', 19.5, '', '', '']
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+      ws['!cols'] = [
+        { wch: 8 },
+        { wch: 12 },
+        { wch: 18 },
+        { wch: 16 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 24 },
+        { wch: 12 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, '假單明細表範本');
+      XLSX.writeFile(wb, `${currentMonth}_草圖設計工作室假單明細表範本.xlsx`);
     }
 
     // --- Excel 匯入 ---
@@ -1741,7 +2676,9 @@
             email: 7,
             jobTitle: 8,
             emergencyContact: 9,
-            emergencyPhone: 10
+            emergencyPhone: 10,
+            householdAddress: -1,
+            mailingAddress: -1
           };
 
           const headerRow = rows[0] || [];
@@ -1769,6 +2706,8 @@
               ? findColByKeywords(['緊急聯絡人'], 9)
               : idxMap.emergencyContact;
             idxMap.emergencyPhone = findColByKeywords(['緊急聯絡人電話'], 10);
+            idxMap.householdAddress = findColByKeywords(['戶籍地址', '戶籍'], -1);
+            idxMap.mailingAddress = findColByKeywords(['通訊地址', '通訊'], -1);
           }
 
           const parseCell = (row, colIdx, isDate = false) => {
@@ -1812,6 +2751,8 @@
             const jobTitle = parseCell(row, idxMap.jobTitle);
             const emergencyContact = parseCell(row, idxMap.emergencyContact);
             const emergencyPhone = parseCell(row, idxMap.emergencyPhone);
+            const householdAddress = parseCell(row, idxMap.householdAddress);
+            const mailingAddress = parseCell(row, idxMap.mailingAddress);
 
             const nextSeqNum = employees.length + 1;
             const newId = (Date.now() + importCount).toString();
@@ -1833,6 +2774,8 @@
               pensionSelfRate: 0,
               phone: phone,
               email: email,
+              householdAddress: householdAddress,
+              mailingAddress: mailingAddress,
               jobTitle: jobTitle,
               emergencyContact: emergencyContact,
               emergencyPhone: emergencyPhone
@@ -1844,7 +2787,7 @@
           if (importCount > 0) {
             saveToLocal();
             renderAll();
-            alert(`成功匯入 ${importCount} 筆員工資料（含 E-MAIL）！`);
+            alert(`成功匯入 ${importCount} 筆員工資料！`);
           } else {
             alert('未讀取到第 3 列以後的有效員工資料，請確認 Excel 內容。');
           }
@@ -1854,36 +2797,6 @@
         }
       };
       reader.readAsArrayBuffer(file);
-      event.target.value = '';
-    }
-
-    function handleCSVImport(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const lines = e.target.result.split('\n');
-        let count = 0;
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].trim().split(',');
-          if (cols.length >= 5) {
-            attendance.push({
-              id: (Date.now() + i).toString(),
-              empId: cols[0].trim(),
-              date: cols[1].trim(),
-              category: cols[2].trim(),
-              type: cols[3].trim(),
-              hours: Number(cols[4].trim()) || 0,
-              note: cols[5] ? cols[5].trim() : ''
-            });
-            count++;
-          }
-        }
-        saveToLocal();
-        renderAll();
-        alert(`成功匯入 ${count} 筆差勤紀錄！`);
-      };
-      reader.readAsText(file);
       event.target.value = '';
     }
 
@@ -1972,6 +2885,8 @@
       document.getElementById('ps_idCard').innerText = maskText(emp.idCard, 'idCard');
       document.getElementById('ps_bankAccount').innerText = maskText(emp.bankAccount, 'bank');
       document.getElementById('ps_email').innerText = emp.email ? maskText(emp.email, 'email') : '未填寫';
+      document.getElementById('ps_householdAddress').innerText = emp.householdAddress ? maskText(emp.householdAddress, 'address') : '未填寫';
+      document.getElementById('ps_mailingAddress').innerText = emp.mailingAddress ? maskText(emp.mailingAddress, 'address') : '未填寫';
 
       document.getElementById('ps_baseSalary').innerText = currentPayslipContext.summary.adjustedSalaryText;
       document.getElementById('ps_foodAllowance').innerText = currentPayslipContext.summary.foodText;
@@ -2012,7 +2927,6 @@
       document.getElementById('payslipModal').classList.add('hidden');
     }
 
-    // --- 一鍵帶出寄信功能 ---
     async function sendPayslipEmail() {
       if (!currentPayslipContext) return;
       const { emp, currentMonth, pdfPassword, summary } = currentPayslipContext;
@@ -2042,7 +2956,6 @@
       window.location.href = mailtoUrl;
     }
 
-    // --- 自動加密匯出 PDF 薪資單（預設密碼為身分證字號） ---
     function renderPayslipToCanvas(ctxData) {
       const { emp, currentMonth, summary } = ctxData;
       const scale = 2;
@@ -2084,11 +2997,12 @@
       ctx.stroke();
       y += 20;
 
+      const infoBoxH = 144;
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(padX, y, width - padX * 2, 98);
+      ctx.fillRect(padX, y, width - padX * 2, infoBoxH);
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
-      ctx.strokeRect(padX, y, width - padX * 2, 98);
+      ctx.strokeRect(padX, y, width - padX * 2, infoBoxH);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#1e293b';
@@ -2096,16 +3010,18 @@
       const colLeftX = padX + 16;
       const colRightX = width / 2 + 12;
 
-      ctx.fillText(`員工工號：${emp.code || ''}`, colLeftX, y + 26);
-      ctx.fillText(`員工姓名：${emp.name || ''}`, colRightX, y + 26);
-      ctx.fillText(`身分證字號：${emp.idCard || ''}`, colLeftX, y + 52);
-      ctx.fillText(`匯款銀行帳號：${emp.bankAccount || ''}`, colRightX, y + 52);
-      ctx.fillText(`電子信箱 (E-MAIL)：${emp.email || '未填寫'}`, colLeftX, y + 78);
-      y += 120;
+      ctx.fillText(`員工工號：${emp.code || ''}`, colLeftX, y + 25);
+      ctx.fillText(`員工姓名：${emp.name || ''}`, colRightX, y + 25);
+      ctx.fillText(`身分證字號：${emp.idCard || ''}`, colLeftX, y + 49);
+      ctx.fillText(`匯款銀行帳號：${emp.bankAccount || ''}`, colRightX, y + 49);
+      ctx.fillText(`電子信箱 (E-MAIL)：${emp.email || '未填寫'}`, colLeftX, y + 73);
+      ctx.fillText(`戶籍地址：${emp.householdAddress || '未填寫'}`, colLeftX, y + 97);
+      ctx.fillText(`通訊地址：${emp.mailingAddress || '未填寫'}`, colLeftX, y + 121);
+      y += infoBoxH + 18;
 
       const boxGap = 20;
       const boxW = (width - padX * 2 - boxGap) / 2;
-      const boxH = Math.max(340, 140 + (summary.bonusList ? summary.bonusList.length : 1) * 24);
+      const boxH = Math.max(320, 140 + (summary.bonusList ? summary.bonusList.length : 1) * 24);
       const leftBoxX = padX;
       const rightBoxX = padX + boxW + boxGap;
 
@@ -2186,7 +3102,7 @@
       ctx.textAlign = 'right';
       ctx.fillText(summary.totalDeductionText, rightBoxX + boxW - 14, y + boxH - 18);
 
-      y += boxH + 22;
+      y += boxH + 20;
 
       ctx.fillStyle = '#eef2ff';
       ctx.fillRect(padX, y, width - padX * 2, 52);
@@ -2200,7 +3116,7 @@
       ctx.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(summary.netPayText, width - padX - 18, y + 33);
-      y += 74;
+      y += 70;
 
       ctx.strokeStyle = '#e2e8f0';
       ctx.beginPath();
@@ -2219,7 +3135,6 @@
       return canvas;
     }
 
-    // --- 純前端 MD5 / RC4 / PDF 1.5 標準密碼加密引擎 (ISO 32000-1 Revision 3, 128-bit RC4) ---
     function md5Bytes(inputBytes) {
       function rotl(x, n) { return ((x << n) | (x >>> (32 - n))) >>> 0; }
       function add32(a, b) { return (a + b) >>> 0; }
@@ -2374,7 +3289,6 @@
       return '<' + hex + '>';
     }
 
-    // PDF Standard Security Handler Revision 3 (V=2, R=3, 128-bit RC4) per ISO 32000-1 Section 7.6.3.3
     function buildEncryptedPdfBytes(jpegBytes, imgWidth, imgHeight, pageWidth, pageHeight, userPasswordStr, ownerPasswordStr) {
       const PAD = new Uint8Array([
         0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08,
