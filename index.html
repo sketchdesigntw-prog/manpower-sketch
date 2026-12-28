@@ -33,6 +33,11 @@
       appearance: checkbox;
     }
 
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+
     @media print {
       body * {
         visibility: hidden;
@@ -41,12 +46,46 @@
         visibility: visible;
       }
       #printArea {
-        position: absolute;
+        position: fixed;
         left: 0;
         top: 0;
         width: 100%;
-        padding: 20px;
+        max-width: 100%;
+        padding: 6px 10px;
+        margin: 0;
         background: white;
+        font-size: 10px;
+        line-height: 1.3;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      #printArea > * {
+        margin-top: 6px !important;
+        margin-bottom: 6px !important;
+      }
+      #printArea h2 {
+        font-size: 17px !important;
+        line-height: 1.2 !important;
+      }
+      #printArea .print-compact-box {
+        padding: 6px 8px !important;
+      }
+      #printArea .print-grid-2 {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+      #printArea .print-col-span-2 {
+        grid-column: span 2 / span 2 !important;
+      }
+      #printArea #ps_calcDetailsContainer {
+        padding: 6px 8px !important;
+        font-size: 9px !important;
+        line-height: 1.35 !important;
+      }
+      #printArea #ps_calcDetailsBody > div {
+        margin-top: 2px !important;
+        margin-bottom: 2px !important;
       }
       .no-print {
         display: none !important;
@@ -201,7 +240,7 @@
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
             <div>
               <h2 class="text-base md:text-lg font-bold text-slate-800">差勤、請假與加班明細</h2>
-              <p class="text-[11px] md:text-xs text-slate-500">依據勞基法對照：事假全扣、病假/生理假半扣、加班費倍率；支援「草圖設計工作室假單明細表」與一般差勤 Excel (.xlsx/.xls) / CSV 匯入</p>
+              <p class="text-[11px] md:text-xs text-slate-500">依據勞基法對照：事假全扣、病假/生理假半扣、加班費倍率；支援「草圖設計工作室假單明細表」與一般差勤 Excel (.xlsx/.xls) / CSV 匯入（按月存放，顯示與計薪跨月套用 25 日至次月 25 日區間）</p>
             </div>
             <div class="flex flex-wrap gap-2 w-full md:w-auto">
               <button type="button" onclick="toggleAllAttendanceSelection(true)" class="flex-1 md:flex-none bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-3 py-2 rounded-lg transition text-center">
@@ -229,7 +268,6 @@
             </div>
           </div>
 
-          <!-- 差勤匯入欄位對照說明（相應假單明細表：序號、姓名、日期、時間、時數(hr)、假別、原由、簽名） -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-5 text-[11px] md:text-xs text-slate-600 leading-relaxed">
             <span class="font-bold text-slate-800">匯入格式說明（相應假單明細表）：</span>
             支援 <span class="font-mono bg-white px-1.5 py-0.5 rounded border">序號</span>、
@@ -240,7 +278,15 @@
             <span class="font-mono bg-white px-1.5 py-0.5 rounded border">假別 / 加班類型</span>、
             <span class="font-mono bg-white px-1.5 py-0.5 rounded border">原由 / 事由</span>、
             <span class="font-mono bg-white px-1.5 py-0.5 rounded border">簽名</span>。
-            若未寫年份，系統會自動套用目前「計算月份」年份；若日期含跨日區間（如 <span class="font-mono">8/31 (一) - 9/4 (五)</span>）或「原由」註記跨月扣抵日期（如 <span class="font-mono">扣抵10/28病假</span>），也會自動依各月天數與時數拆分入帳，並略過「合計」列。
+            若未寫年份，系統會自動套用目前「計算月份」年份；若日期含跨日區間（如 <span class="font-mono">8/31 (一) - 9/4 (五)</span>）會自動依各月天數與時數拆分存放於各自月份，並略過「合計」列。
+          </div>
+
+          <div id="tsmcCompliancePanel" class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-5 text-[11px] md:text-xs text-amber-900 leading-relaxed space-y-1">
+            <div class="font-bold text-amber-950 flex flex-wrap items-center justify-between gap-2">
+              <span>因應台積電 (TSMC) 加班工時規定檢查</span>
+              <span class="text-[10px] font-normal text-amber-800">每日含加班上限 12h ｜ 單月加班上限 46h（勞基法）｜ 連續出勤上限 6 日</span>
+            </div>
+            <div id="tsmcComplianceSummary" class="text-amber-800">載入中...</div>
           </div>
 
           <div class="overflow-x-auto -mx-4 md:mx-0 px-4 md:px-0">
@@ -637,19 +683,19 @@
           <p class="text-xs text-slate-500 mt-1" id="ps_payPeriod">計薪年月：2026-10</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="print-compact-box print-grid-2 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div><span class="font-bold">員工工號：</span><span id="ps_empCode"></span></div>
           <div><span class="font-bold">員工姓名：</span><span id="ps_empName"></span></div>
           <div><span class="font-bold">身分證字號：</span><span id="ps_idCard"></span></div>
           <div><span class="font-bold">匯款銀行帳號：</span><span id="ps_bankAccount"></span></div>
-          <div class="md:col-span-2"><span class="font-bold">電子信箱 (E-MAIL)：</span><span id="ps_email"></span></div>
-          <div class="md:col-span-2"><span class="font-bold">戶籍地址：</span><span id="ps_householdAddress"></span></div>
-          <div class="md:col-span-2"><span class="font-bold">通訊地址：</span><span id="ps_mailingAddress"></span></div>
+          <div class="md:col-span-2 print-col-span-2"><span class="font-bold">電子信箱 (E-MAIL)：</span><span id="ps_email"></span></div>
+          <div class="md:col-span-2 print-col-span-2"><span class="font-bold">戶籍地址：</span><span id="ps_householdAddress"></span></div>
+          <div class="md:col-span-2 print-col-span-2"><span class="font-bold">通訊地址：</span><span id="ps_mailingAddress"></span></div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-xs">
+        <div class="print-grid-2 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-xs">
           <!-- 給付項目 -->
-          <div class="border rounded-lg p-3 space-y-2">
+          <div class="print-compact-box border rounded-lg p-3 space-y-1.5">
             <div class="font-bold border-b pb-1 text-emerald-700 text-xs md:text-sm flex justify-between">
               <span>應給付項目 (+)</span>
               <span>金額 (NTD)</span>
@@ -665,7 +711,7 @@
           </div>
 
           <!-- 應扣項目 -->
-          <div class="border rounded-lg p-3 space-y-2">
+          <div class="print-compact-box border rounded-lg p-3 space-y-1.5">
             <div class="font-bold border-b pb-1 text-red-700 text-xs md:text-sm flex justify-between">
               <span>應扣除項目 (-)</span>
               <span>金額 (NTD)</span>
@@ -680,9 +726,15 @@
           </div>
         </div>
 
-        <div class="bg-indigo-50 border border-indigo-200 p-3 rounded-lg flex justify-between items-center text-indigo-900 font-bold">
+        <div class="print-compact-box bg-indigo-50 border border-indigo-200 p-3 rounded-lg flex justify-between items-center text-indigo-900 font-bold">
           <span class="text-xs md:text-sm">實領金額 (NET PAY)：</span>
           <span class="text-lg md:text-xl" id="ps_netPay">NT$ 0</span>
+        </div>
+
+        <!-- 計算薪資方式詳細資料 -->
+        <div id="ps_calcDetailsContainer" class="border border-slate-200 bg-slate-50 rounded-lg p-3 text-[11px] space-y-2">
+          <div class="font-bold text-slate-800 border-b border-slate-200 pb-1">計算薪資方式詳細資料</div>
+          <div id="ps_calcDetailsBody" class="space-y-1 text-slate-600 leading-relaxed"></div>
         </div>
 
         <div class="text-[10px] text-slate-500 space-y-1 pt-2 border-t">
@@ -733,6 +785,145 @@
       insuranceDeduction: { label: '保費/勞退扣款', tone: 'text-red-500' },
       netPay: { label: '實發金額', tone: 'text-indigo-700 font-bold' }
     };
+
+    function normalizeAttendanceMonth(record) {
+      if (!record || typeof record !== 'object') return record;
+      const dateMonth = /^\d{4}-\d{2}/.test(String(record.date || '')) ? String(record.date).slice(0, 7) : '';
+      const month = /^\d{4}-\d{2}$/.test(String(record.month || '')) ? String(record.month) : dateMonth;
+      return { ...record, month };
+    }
+
+    function getAttendanceMonth(record) {
+      if (!record) return '';
+      if (/^\d{4}-\d{2}$/.test(String(record.month || ''))) return String(record.month);
+      return /^\d{4}-\d{2}/.test(String(record.date || '')) ? String(record.date).slice(0, 7) : '';
+    }
+
+    function getAttendanceCycleRange(targetMonth) {
+      const m = String(targetMonth || '').match(/^(\d{4})-(\d{2})$/);
+      if (!m) return { startStr: '', endStr: '', label: '' };
+      const year = Number(m[1]);
+      const month = Number(m[2]);
+
+      const prevDate = new Date(year, month - 2, 1);
+      const prevYear = prevDate.getFullYear();
+      const prevMonth = prevDate.getMonth() + 1;
+      const prevLastDay = new Date(prevYear, prevMonth, 0).getDate();
+      const startDay = Math.min(25, prevLastDay);
+
+      const curLastDay = new Date(year, month, 0).getDate();
+      const endDay = Math.min(25, curLastDay);
+
+      const startStr = `${prevYear}-${String(prevMonth).padStart(2, '0')}-${String(startDay).padStart(2, '0')}`;
+      const endStr = `${year}-${String(month).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`;
+      return { startStr, endStr, label: `${startStr} ~ ${endStr}` };
+    }
+
+    function isAttendanceInCycle(record, targetMonth) {
+      if (!record || !targetMonth) return false;
+      const range = getAttendanceCycleRange(targetMonth);
+      const dateStr = String(record.date || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr) && range.startStr && range.endStr) {
+        return dateStr >= range.startStr && dateStr <= range.endStr;
+      }
+      return getAttendanceMonth(record) === targetMonth;
+    }
+
+    function getMorningLeaveHours(record) {
+      if (!record || record.category !== 'leave') return 0;
+      const hrs = Number(record.hours || 0);
+      if (!(hrs > 0)) return 0;
+      const note = String(record.note || '');
+      if (/(下午|午休|晚|PM)/i.test(note)) return 0;
+      return hrs;
+    }
+
+    function isMorningHalfHourLeave(record) {
+      return getMorningLeaveHours(record) > 0;
+    }
+
+    function computeOvertimeRecordPay(type, hours, hourlyRate) {
+      if (hours <= 0) return 0;
+      if (type === 'weekday') {
+        // 平日加班：前2小時 4/3 倍，第3小時起 5/3 倍（精確分數）
+        return (Math.min(2, hours) * hourlyRate * (4 / 3)) + (Math.max(0, hours - 2) * hourlyRate * (5 / 3));
+      }
+      if (type === 'restday') {
+        // 休息日加班：前2小時 4/3 倍，第3至8小時 5/3 倍，第9至12小時 8/3 倍（精確分數）
+        const first2 = Math.min(2, hours) * hourlyRate * (4 / 3);
+        const mid6 = Math.min(6, Math.max(0, hours - 2)) * hourlyRate * (5 / 3);
+        const after8 = Math.max(0, hours - 8) * hourlyRate * (8 / 3);
+        return first2 + mid6 + after8;
+      }
+      if (type === 'holiday') {
+        // 國定假日（月薪制）：8小時內加給1日工資(8h)，第9至10小時 4/3 倍，第11至12小時 5/3 倍
+        const within8 = 8 * hourlyRate;
+        const extra1to2 = Math.min(2, Math.max(0, hours - 8)) * hourlyRate * (4 / 3);
+        const extra3plus = Math.max(0, hours - 10) * hourlyRate * (5 / 3);
+        return within8 + extra1to2 + extra3plus;
+      }
+      return hours * hourlyRate * (4 / 3);
+    }
+
+    function computeAttendancePayForEmployee(empAtt, hourlyRate) {
+      let leaveDeduction = 0;
+      let overtimePay = 0;
+      const attLines = [];
+
+      const byDate = new Map();
+      empAtt.forEach(a => {
+        const key = String(a.date || '');
+        if (!byDate.has(key)) byDate.set(key, []);
+        byDate.get(key).push(a);
+      });
+
+      byDate.forEach((records, dateKey) => {
+        const morningLeaveHours = records.reduce((sum, r) => sum + getMorningLeaveHours(r), 0);
+        const dayOtRecords = records.filter(r => r.category === 'overtime');
+        const totalDayOtHours = dayOtRecords.reduce((sum, r) => sum + Number(r.hours || 0), 0);
+        const eligibleDayOtHours = Math.max(0, totalDayOtHours - morningLeaveHours);
+        const otRatio = totalDayOtHours > 0 ? (eligibleDayOtHours / totalDayOtHours) : 0;
+
+        records.forEach(a => {
+          if (a.category === 'leave') {
+            let amt = 0;
+            let condNote = '';
+            if (a.type === 'personal') {
+              amt = a.hours * hourlyRate;
+              condNote = '事假全額扣薪（一年上限14日/112h）';
+            } else if (a.type === 'sick') {
+              amt = a.hours * hourlyRate * 0.5;
+              condNote = '普通病假半薪（未住院一年30日/240h內）';
+            } else if (a.type === 'menstrual') {
+              amt = a.hours * hourlyRate * 0.5;
+              condNote = '生理假半薪（每月1日，全年3日內不併病假）';
+            } else if (a.type === 'official') {
+              amt = 0;
+              condNote = '公假不扣薪';
+            }
+            leaveDeduction += amt;
+            attLines.push(`${a.date} ${getAttendanceTypeLabel(a)} ${a.hours}h (扣 $${Math.round(amt).toLocaleString()}${condNote ? `，${condNote}` : ''})`);
+          } else if (a.category === 'overtime') {
+            const rawHours = Number(a.hours || 0);
+            const calcHours = rawHours * otRatio;
+            const effectiveType = (a.type === 'restday' && isWeekdayDate(a.date)) ? 'weekday' : a.type;
+            const amt = computeOvertimeRecordPay(effectiveType, calcHours, hourlyRate);
+            overtimePay += amt;
+            if (morningLeaveHours > 0 && calcHours < rawHours) {
+              attLines.push(`${a.date} ${getAttendanceTypeLabel(a)} ${rawHours}h（扣早假${morningLeaveHours}h，計${calcHours.toFixed(1)}h，+$${Math.round(amt).toLocaleString()}）`);
+            } else {
+              attLines.push(`${a.date} ${getAttendanceTypeLabel(a)} ${rawHours}h (+$${Math.round(amt).toLocaleString()})`);
+            }
+          }
+        });
+      });
+
+      return {
+        leaveDeduction: Math.round(leaveDeduction),
+        overtimePay: Math.round(overtimePay),
+        attLines
+      };
+    }
 
     function setCloudStatus(text, tone = 'neutral') {
       const el = document.getElementById('cloudStatus');
@@ -869,21 +1060,21 @@
       }
 
       if (savedAtt) {
-        attendance = JSON.parse(savedAtt);
+        attendance = JSON.parse(savedAtt).map(normalizeAttendanceMonth);
       } else {
         attendance = [
-          { id: '1795690967067', empId: '1795069020670', date: '2026-11-09', category: 'leave', type: 'menstrual', hours: 8, note: '' },
-          { id: '1795691030079', empId: '1795068927365', date: '2026-11-13', category: 'leave', type: 'personal', hours: 8, note: '' },
-          { id: '1795691096589', empId: '1795068624710', date: '2026-11-09', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
-          { id: '1795691209077', empId: '1795068624710', date: '2026-11-10', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
-          { id: '1795691242062', empId: '1795068579683', date: '2026-11-10', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
-          { id: '1795691271077', empId: '1795068624710', date: '2026-11-11', category: 'overtime', type: 'weekday', hours: 1, note: '' },
-          { id: '1795691308865', empId: '1795068579683', date: '2026-11-11', category: 'overtime', type: 'weekday', hours: 1, note: '' },
-          { id: '1795691387120', empId: '1795068579683', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 1, note: '' },
-          { id: '1795691414278', empId: '1795068624710', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 1, note: '' },
-          { id: '1795691436193', empId: '1795068927365', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 2.5, note: '' },
-          { id: '1795692204030', empId: '1795069020670', date: '2026-11-02', category: 'leave', type: 'sick', hours: 8, note: '扣抵10/28病假' },
-          { id: '1795694986182', empId: '1795069020670', date: '2026-11-21', category: 'overtime', type: 'restday', hours: 2, note: '' }
+          { id: '1795690967067', empId: '1795069020670', month: '2026-11', date: '2026-11-09', category: 'leave', type: 'menstrual', hours: 8, note: '' },
+          { id: '1795691030079', empId: '1795068927365', month: '2026-11', date: '2026-11-13', category: 'leave', type: 'personal', hours: 8, note: '' },
+          { id: '1795691096589', empId: '1795068624710', month: '2026-11', date: '2026-11-09', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
+          { id: '1795691209077', empId: '1795068624710', month: '2026-11', date: '2026-11-10', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
+          { id: '1795691242062', empId: '1795068579683', month: '2026-11', date: '2026-11-10', category: 'overtime', type: 'weekday', hours: 1.5, note: '' },
+          { id: '1795691271077', empId: '1795068624710', month: '2026-11', date: '2026-11-11', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691308865', empId: '1795068579683', month: '2026-11', date: '2026-11-11', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691387120', empId: '1795068579683', month: '2026-11', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691414278', empId: '1795068624710', month: '2026-11', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 1, note: '' },
+          { id: '1795691436193', empId: '1795068927365', month: '2026-11', date: '2026-11-25', category: 'overtime', type: 'weekday', hours: 2.5, note: '' },
+          { id: '1795692204030', empId: '1795069020670', month: '2026-11', date: '2026-11-02', category: 'leave', type: 'sick', hours: 8, note: '扣抵10/28病假' },
+          { id: '1795694986182', empId: '1795069020670', month: '2026-11', date: '2026-11-21', category: 'overtime', type: 'restday', hours: 2, note: '' }
         ];
         localStorage.setItem('draft_attendance', JSON.stringify(attendance));
       }
@@ -898,6 +1089,7 @@
     }
 
     function saveToLocal() {
+      attendance = attendance.map(normalizeAttendanceMonth);
       localStorage.setItem('draft_employees', JSON.stringify(employees));
       localStorage.setItem('draft_attendance', JSON.stringify(attendance));
       localStorage.setItem('draft_monthly_bonuses', JSON.stringify(monthlyBonuses));
@@ -927,7 +1119,7 @@
             }));
           }
           if (Array.isArray(result.data.attendance)) {
-            attendance = result.data.attendance;
+            attendance = result.data.attendance.map(normalizeAttendanceMonth);
           }
           if (result.data.monthlyBonuses && typeof result.data.monthlyBonuses === 'object') {
             monthlyBonuses = result.data.monthlyBonuses;
@@ -955,13 +1147,14 @@
       if (!CLOUD_API_URL) return;
       setCloudStatus('雲端狀態：寫入中...', 'neutral');
       try {
+        const normalizedAttendance = attendance.map(normalizeAttendanceMonth);
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'saveAll',
             employees,
-            attendance,
+            attendance: normalizedAttendance,
             monthlyBonuses,
             auth: authConfig
           })
@@ -1102,8 +1295,6 @@
         adjustedSalary *= 1.015;
       }
 
-      // 正式員工註記僅作管理員提醒，不自動加發薪資
-
       return Math.round(adjustedSalary);
     }
 
@@ -1196,7 +1387,7 @@
 
     function calculateInsuranceAndPension(totalFixedSalary, emp, currentMonthStr) {
       let laborBracket = Math.max(27470, Math.min(45800, totalFixedSalary));
-      let fullLaborIns = Math.round(laborBracket * 0.11 * 0.2);
+      let fullLaborIns = Math.round(laborBracket * 0.125 * 0.2); // 2026年：普通事故11.5% + 就業保險1% = 12.5%
 
       let healthBracket = Math.max(27470, Math.min(182000, totalFixedSalary));
       let singleHealthIns = Math.round(healthBracket * 0.0517 * 0.3);
@@ -1220,7 +1411,10 @@
         depCount,
         pensionRatePercent: (pensionRate * 100).toFixed(1).replace('.0', ''),
         isProrated: serviceInfo.isPartial,
-        insuredDays: serviceInfo.workedDays
+        insuredDays: serviceInfo.workedDays,
+        laborBracket,
+        healthBracket,
+        pensionBracket
       };
     }
 
@@ -1313,32 +1507,22 @@
       });
     }
 
-    function getAttendancePeriodRange(currentMonthStr) {
-      const [yearStr, monthStr] = String(currentMonthStr || '').split('-');
-      const year = Number(yearStr);
-      const month = Number(monthStr);
-      if (!year || !month) return { startDate: '', endDate: '' };
-
-      const startDate = `${year}-${String(month).padStart(2, '0')}-25`;
-      let nextYear = year;
-      let nextMonth = month + 1;
-      if (nextMonth > 12) {
-        nextMonth = 1;
-        nextYear += 1;
-      }
-      const endDate = `${nextYear}-${String(nextMonth).padStart(2, '0')}-25`;
-      return { startDate, endDate };
-    }
-
     function getCurrentMonthAttendanceList() {
       const currentMonth = document.getElementById('currentMonth').value;
-      const { startDate, endDate } = getAttendancePeriodRange(currentMonth);
       const activeEmpIds = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth)).map(e => e.id);
-      return attendance.filter(a => a.date >= startDate && a.date <= endDate && activeEmpIds.includes(a.empId));
+      return attendance.filter(a => isAttendanceInCycle(a, currentMonth) && activeEmpIds.includes(a.empId));
     }
 
     function getAttendanceCategoryLabel(category) {
       return category === 'leave' ? '請假' : '加班';
+    }
+
+    function isWeekdayDate(dateStr) {
+      const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return false;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const day = d.getDay();
+      return day >= 1 && day <= 5; // 週一至週五為平常日
     }
 
     function getAttendanceTypeLabel(att) {
@@ -1350,11 +1534,12 @@
           official: '公假 (不扣)'
         })[att.type] || att.type;
       }
+      const effectiveType = (att.type === 'restday' && isWeekdayDate(att.date)) ? 'weekday' : att.type;
       return ({
-        weekday: '平日加班 (1.34/1.67)',
+        weekday: '平常日加班 (4/3、5/3倍)',
         restday: '休息日加班',
-        holiday: '國定假日 (2倍)'
-      })[att.type] || att.type;
+        holiday: '國定假日 (8h內加1日，超時4/3、5/3)'
+      })[effectiveType] || effectiveType;
     }
 
     function renderAttendance() {
@@ -1371,7 +1556,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">當前月份無差勤紀錄</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">當前區間無差勤紀錄</td></tr>`;
         updateSelectedAttendanceBadge();
         return;
       }
@@ -1405,6 +1590,75 @@
       });
 
       updateSelectedAttendanceBadge();
+      renderTsmcComplianceSummary();
+    }
+
+    function checkTsmcOvertimeCompliance(empId, targetMonth) {
+      const empAtt = attendance.filter(a => a.empId === empId && isAttendanceInCycle(a, targetMonth) && a.category === 'overtime');
+      const dailyHoursMap = new Map();
+      let monthlyOtHours = 0;
+
+      empAtt.forEach(a => {
+        const hrs = Number(a.hours || 0);
+        if (hrs <= 0) return;
+        monthlyOtHours += hrs;
+        const dKey = String(a.date || '').trim();
+        if (dKey) {
+          dailyHoursMap.set(dKey, (dailyHoursMap.get(dKey) || 0) + hrs);
+        }
+      });
+
+      const warnings = [];
+      // 1. 單日總工時上限 12 小時（預設正常工時 8h + 加班上限 4h）
+      dailyHoursMap.forEach((otHrs, dKey) => {
+        if (otHrs > 4) {
+          warnings.push(`${dKey} 單日加班 ${otHrs}h（總工時 ${(8 + otHrs)}h > 12h 上限）`);
+        }
+      });
+
+      // 2. 單月加班時數上限 46 小時
+      if (monthlyOtHours > 46) {
+        warnings.push(`本期累計加班 ${monthlyOtHours.toFixed(1)}h（超過 46h 上限）`);
+      }
+
+      // 3. 連續出勤天數檢查（若加班日期跨週六日，提醒確認不得連續出勤超過 6 日）
+      const sortedDates = Array.from(dailyHoursMap.keys()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+      let restDayCount = 0;
+      sortedDates.forEach(dStr => {
+        const day = new Date(dStr + 'T00:00:00').getDay();
+        if (day === 0 || day === 6) restDayCount++;
+      });
+      if (restDayCount >= 2) {
+        warnings.push(`本期含 ${restDayCount} 天週末加班，請確認是否符合「七休一／連續出勤不超過 6 日」`);
+      }
+
+      return {
+        monthlyOtHours: Math.round(monthlyOtHours * 10) / 10,
+        warnings
+      };
+    }
+
+    function renderTsmcComplianceSummary() {
+      const summaryEl = document.getElementById('tsmcComplianceSummary');
+      if (!summaryEl) return;
+      const currentMonth = document.getElementById('currentMonth').value;
+      const activeEmps = employees.filter(emp => isEmployeeActiveInMonth(emp, currentMonth));
+      const items = [];
+
+      activeEmps.forEach(emp => {
+        const res = checkTsmcOvertimeCompliance(emp.id, currentMonth);
+        if (res.warnings.length > 0) {
+          items.push(`<div class="text-rose-700 font-semibold">⚠ ${emp.name} (${emp.code})：${res.warnings.join('；')}</div>`);
+        } else if (res.monthlyOtHours > 0) {
+          items.push(`<div class="text-emerald-800">✓ ${emp.name} (${emp.code})：本期加班 ${res.monthlyOtHours}h（符合規定）</div>`);
+        }
+      });
+
+      if (items.length === 0) {
+        summaryEl.innerHTML = '<span class="text-emerald-800">✓ 本期所有在職員工均符合台積電加班工時規定（無超時或異常）。</span>';
+      } else {
+        summaryEl.innerHTML = items.join('');
+      }
     }
 
     function toggleAttendanceRowSelection(attId, checked) {
@@ -1510,28 +1764,8 @@
       const fixedAllowance = food + duty;
       const hourlyRate = (fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance)) / 240;
 
-      const { startDate: attStartDate, endDate: attEndDate } = getAttendancePeriodRange(targetMonth);
-      const empAtt = attendance.filter(a => a.empId === emp.id && a.date >= attStartDate && a.date <= attEndDate);
-      let leaveDeduction = 0;
-      let overtimePay = 0;
-
-      empAtt.forEach(a => {
-        if (a.category === 'leave') {
-          if (a.type === 'personal') leaveDeduction += a.hours * hourlyRate;
-          if (a.type === 'sick' || a.type === 'menstrual') leaveDeduction += a.hours * hourlyRate * 0.5;
-        } else if (a.category === 'overtime') {
-          if (a.type === 'weekday') {
-            overtimePay += (Math.min(2, a.hours) * hourlyRate * 1.34) + (Math.max(0, a.hours - 2) * hourlyRate * 1.67);
-          } else if (a.type === 'holiday') {
-            overtimePay += a.hours * hourlyRate * 2.0;
-          } else {
-            overtimePay += a.hours * hourlyRate * 1.34;
-          }
-        }
-      });
-
-      leaveDeduction = Math.round(leaveDeduction);
-      overtimePay = Math.round(overtimePay);
+      const empAtt = attendance.filter(a => a.empId === emp.id && isAttendanceInCycle(a, targetMonth));
+      const { leaveDeduction, overtimePay } = computeAttendancePayForEmployee(empAtt, hourlyRate);
 
       const bonusList = getEmpBonusesList(emp, targetMonth);
       const totalBonus = bonusList.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1580,8 +1814,9 @@
       if (currentMonth) monthSet.add(currentMonth);
 
       attendance.forEach(a => {
-        if (a && a.date && /^\d{4}-\d{2}/.test(a.date)) {
-          monthSet.add(a.date.slice(0, 7));
+        const ym = getAttendanceMonth(a);
+        if (ym && /^\d{4}-\d{2}$/.test(ym)) {
+          monthSet.add(ym);
         }
       });
 
@@ -2286,20 +2521,27 @@
         <option value="menstrual">生理假 (半扣)</option>
         <option value="official">公假 (不扣)</option>
       ` : `
-        <option value="weekday">平日加班 (1.34 / 1.67倍)</option>
+        <option value="weekday">平日加班 (前2h 4/3倍、第3h起 5/3倍)</option>
         <option value="restday">休息日加班</option>
-        <option value="holiday">國定假日 (2倍)</option>
+        <option value="holiday">國定假日 (8h內加1日，超時4/3、5/3倍)</option>
       `;
     }
 
     function saveAttendance(event) {
       event.preventDefault();
+      const dateVal = document.getElementById('att_date').value;
+      const categoryVal = document.getElementById('att_category').value;
+      let typeVal = document.getElementById('att_type').value;
+      if (categoryVal === 'overtime' && typeVal === 'restday' && isWeekdayDate(dateVal)) {
+        typeVal = 'weekday';
+      }
       attendance.push({
         id: Date.now().toString(),
         empId: document.getElementById('att_empId').value,
-        date: document.getElementById('att_date').value,
-        category: document.getElementById('att_category').value,
-        type: document.getElementById('att_type').value,
+        month: /^\d{4}-\d{2}/.test(dateVal) ? dateVal.slice(0, 7) : (document.getElementById('currentMonth').value || ''),
+        date: dateVal,
+        category: categoryVal,
+        type: typeVal,
         hours: Number(document.getElementById('att_hours').value),
         note: document.getElementById('att_note').value
       });
@@ -2335,7 +2577,6 @@
         }
       }
 
-      // 去除星期標註如 (五)、（一）、週五等，並統一斜線為 '-'
       const cleaned = String(rawVal)
         .replace(/[（(][^）)]*[）)]/g, ' ')
         .replace(/週[一二三四五六日天]|禮拜[一二三四五六日天]/g, ' ')
@@ -2347,13 +2588,12 @@
         return `${ymdMatch[1]}-${String(Number(ymdMatch[2])).padStart(2, '0')}-${String(Number(ymdMatch[3])).padStart(2, '0')}`;
       }
 
-      const rocMatch = cleaned.match(/(\d{2,3})-(\d{1,2})-(\d{1,2})/);
+      const rocMatch = cleaned.match(/(\d{2,3})-(\d{1,2})-(\d{1,2})/);
       if (rocMatch) {
         const adYear = Number(rocMatch[1]) + 1911;
         return `${adYear}-${String(Number(rocMatch[2])).padStart(2, '0')}-${String(Number(rocMatch[3])).padStart(2, '0')}`;
       }
 
-      // 支援照片中的「M/D」或「M-D」格式（如 7/31、10/1、11/6）
       const mdMatch = cleaned.match(/(\d{1,2})-(\d{1,2})/);
       if (mdMatch) {
         const mm = Number(mdMatch[1]);
@@ -2381,7 +2621,6 @@
       };
 
       const rawStr = String(rawDateVal ?? '').trim();
-      // 檢查是否有日期區間，例如「8/31 (一) - 9/4 (五)」
       const rangeParts = rawStr.split(/\s*(?:-|~|～|至|到)\s*/).filter(Boolean);
       if (rangeParts.length >= 2) {
         const startDateStr = normalizeAttendanceDate(rangeParts[0], defaultYear);
@@ -2393,7 +2632,6 @@
           const totalDays = Math.floor((eDate - sDate) / dayMs) + 1;
 
           if (totalDays > 1 && totalDays <= 62 && !Number.isNaN(baseHours) && baseHours > 0) {
-            // 依各曆月天數分配時數（若跨月則按各月實際天數拆分，否則落在起始日）
             const perMonthHours = new Map();
             const perMonthFirstDate = new Map();
             for (let dIdx = 0; dIdx < totalDays; dIdx++) {
@@ -2418,6 +2656,7 @@
                 allocated = Math.round((allocated + hrs) * 100) / 100;
                 if (hrs > 0) {
                   entries.push({
+                    month: ym,
                     dateStr: perMonthFirstDate.get(ym),
                     hours: hrs,
                     note: composeNote(`假單區間 ${rawStr}（${daysInYm}/${totalDays}天）`)
@@ -2428,6 +2667,7 @@
             }
 
             return [{
+              month: startDateStr.slice(0, 7),
               dateStr: startDateStr,
               hours: baseHours,
               note: composeNote(`假單區間 ${rawStr}（共${totalDays}天）`)
@@ -2439,6 +2679,7 @@
       const singleDate = normalizeAttendanceDate(rawDateVal, defaultYear);
       if (!singleDate) return [];
       return [{
+        month: singleDate.slice(0, 7),
         dateStr: singleDate,
         hours: baseHours,
         note: composeNote('')
@@ -2462,14 +2703,14 @@
       );
     }
 
-    function parseAttendanceCategoryAndType(rawCategory, rawType) {
+    function parseAttendanceCategoryAndType(rawCategory, rawType, dateStr = '') {
       const catStr = String(rawCategory || '').trim().toLowerCase();
       const typeStr = String(rawType || '').trim().toLowerCase();
 
       let category = '';
       if (['leave', '請假', '假別', '休假', '病假', '事假', '生理假', '公假', '特休', '喪假', '婚假'].some(k => catStr.includes(k))) {
         category = 'leave';
-      } else if (['overtime', '加班', '延時', '平日加班', '休息日加班', '國定假日', '例假日'].some(k => catStr.includes(k))) {
+      } else if (['overtime', '加班', '延時', '平日加班', '平常日加班', '休息日加班', '國定假日', '例假日'].some(k => catStr.includes(k))) {
         category = 'overtime';
       }
 
@@ -2486,13 +2727,16 @@
       } else if (['official', '公假'].some(k => typeStr.includes(k))) {
         type = 'official';
         category = category || 'leave';
-      } else if (['holiday', '國定', '假日', '例假'].some(k => typeStr.includes(k))) {
+      } else if (['holiday', '國定', '例假'].some(k => typeStr.includes(k))) {
         type = 'holiday';
         category = category || 'overtime';
-      } else if (['restday', 'rest', '休息日', '六', '日'].some(k => typeStr.includes(k))) {
+      } else if (['weekday', '平日', '平常日', '上班日', '工作日', '一般加班', '下班'].some(k => typeStr.includes(k))) {
+        type = 'weekday';
+        category = category || 'overtime';
+      } else if (['restday', 'rest', '休息日', '週六', '星期六', '禮拜六', '週日', '星期日', '禮拜日'].some(k => typeStr.includes(k))) {
         type = 'restday';
         category = category || 'overtime';
-      } else if (['weekday', '平日', '一般加班', '加班'].some(k => typeStr.includes(k))) {
+      } else if (['加班'].some(k => typeStr.includes(k))) {
         type = 'weekday';
         category = category || 'overtime';
       }
@@ -2502,6 +2746,11 @@
       }
       if (!type && category === 'leave') type = 'personal';
       if (!type && category === 'overtime') type = 'weekday';
+
+      // 若加班日期為平常日（週一至週五），不標記為休息日，統一改為平常日加班
+      if (category === 'overtime' && type === 'restday' && dateStr && isWeekdayDate(dateStr)) {
+        type = 'weekday';
+      }
 
       return { category, type };
     }
@@ -2548,7 +2797,6 @@
         return { added: 0, updated: 0, skipped: 0, unmatchedEmps: [] };
       }
 
-      // 照片相應假單明細表欄位：序號、姓名、日期、時間、時數 (hr)、假別、原由、簽名
       const headerKeywords = ['序號', '日期', 'date', '員工', '姓名', '工號', 'emp', '時間', '類別', 'category', '假別', '類型', 'type', '時數', 'hr', 'hours', '原由', '備註', '事由', 'note', '簽名'];
       let headerRowIdx = -1;
       for (let r = 0; r < Math.min(8, rows.length); r++) {
@@ -2563,7 +2811,6 @@
         }
       }
 
-      // 預設對照照片表格欄序：0=序號, 1=姓名, 2=日期, 3=時間, 4=時數(hr), 5=假別, 6=原由, 7=簽名
       let colMap = {
         seq: 0,
         emp: 1,
@@ -2621,7 +2868,6 @@
         const rawNote = getCol(colMap.note, 6);
         const rawSigner = getCol(colMap.signer, 7);
 
-        // 略過表尾「合計」列或非數字序號列（有日期或員工欄時才判斷合計）
         if (rawSeq.includes('合計') || String(rawEmp ?? '').trim().includes('合計') || String(rawEmp ?? '').includes('筆')) {
           continue;
         }
@@ -2648,13 +2894,16 @@
           }
           rowHasValidEntry = true;
 
+          const entryType = (category === 'overtime' && type === 'restday' && isWeekdayDate(entry.dateStr)) ? 'weekday' : type;
+          const entryMonth = entry.month || entry.dateStr.slice(0, 7);
           const existingIdx = attendance.findIndex(
-            a => a.empId === emp.id && a.date === entry.dateStr && a.category === category && a.type === type
+            a => a.empId === emp.id && getAttendanceMonth(a) === entryMonth && a.date === entry.dateStr && a.category === category && a.type === entryType
           );
 
           if (existingIdx !== -1) {
             attendance[existingIdx] = {
               ...attendance[existingIdx],
+              month: entryMonth,
               hours: entry.hours,
               note: entry.note || attendance[existingIdx].note || ''
             };
@@ -2663,9 +2912,10 @@
             attendance.push({
               id: `${Date.now()}_${i}_${eIdx}_${Math.random().toString(36).slice(2, 6)}`,
               empId: emp.id,
+              month: entryMonth,
               date: entry.dateStr,
               category,
-              type,
+              type: entryType,
               hours: entry.hours,
               note: entry.note
             });
@@ -2697,7 +2947,7 @@
           saveToLocal();
           renderAll();
         }
-        let msg = `差勤匯入完成！\n新增：${summary.added} 筆\n更新：${summary.updated} 筆\n略過：${summary.skipped} 筆`;
+        let msg = `差勤匯入完成（已依月份存放）！\n新增：${summary.added} 筆\n更新：${summary.updated} 筆\n略過：${summary.skipped} 筆`;
         if (summary.unmatchedEmps.length > 0) {
           msg += `\n\n查無對應員工（請先確認工號或姓名）：${summary.unmatchedEmps.join('、')}`;
         }
@@ -2925,41 +3175,22 @@
       if (!emp) return;
 
       const currentMonth = document.getElementById('currentMonth').value;
+      const cycleRange = getAttendanceCycleRange(currentMonth);
       const serviceInfo = getServiceRatio(emp, currentMonth);
       const probationInfo = getProbationRaiseDetails(emp, currentMonth);
       const fullAdjustedSalary = calculateAdjustedSalary(emp, currentMonth);
       const adjustedSalary = calculateProratedBaseSalary(emp, currentMonth);
       const food = Math.round(Number(emp.foodAllowance) * serviceInfo.ratio);
       const duty = Math.round(Number(emp.dutyAllowance) * serviceInfo.ratio);
-      const hourlyRate = (fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance)) / 240;
+      const fixedTotal = fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance);
+      const hourlyRate = fixedTotal / 240;
 
-      const { startDate: attStartDate, endDate: attEndDate } = getAttendancePeriodRange(currentMonth);
-      const empAtt = attendance.filter(a => a.empId === emp.id && a.date >= attStartDate && a.date <= attEndDate);
-      let leaveDeduction = 0;
-      let overtimePay = 0;
-
-      empAtt.forEach(a => {
-        if (a.category === 'leave') {
-          if (a.type === 'personal') leaveDeduction += a.hours * hourlyRate;
-          if (a.type === 'sick' || a.type === 'menstrual') leaveDeduction += a.hours * hourlyRate * 0.5;
-        } else if (a.category === 'overtime') {
-          if (a.type === 'weekday') {
-            overtimePay += (Math.min(2, a.hours) * hourlyRate * 1.34) + (Math.max(0, a.hours - 2) * hourlyRate * 1.67);
-          } else if (a.type === 'holiday') {
-            overtimePay += a.hours * hourlyRate * 2.0;
-          } else {
-            overtimePay += a.hours * hourlyRate * 1.34;
-          }
-        }
-      });
-
-      leaveDeduction = Math.round(leaveDeduction);
-      overtimePay = Math.round(overtimePay);
+      const empAtt = attendance.filter(a => a.empId === emp.id && isAttendanceInCycle(a, currentMonth));
+      const { leaveDeduction, overtimePay, attLines } = computeAttendancePayForEmployee(empAtt, hourlyRate);
 
       const bonusList = getEmpBonusesList(emp, currentMonth);
       const totalBonus = bonusList.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-      const fixedTotal = fullAdjustedSalary + Number(emp.foodAllowance) + Number(emp.dutyAllowance);
       const ins = calculateInsuranceAndPension(fixedTotal, emp, currentMonth);
       const totalGross = adjustedSalary + food + duty + totalBonus + overtimePay;
       const totalDeduction = leaveDeduction + ins.laborIns + ins.healthIns + ins.pensionSelf;
@@ -2973,6 +3204,23 @@
       const rawIdCard = (emp.idCard || '').trim();
       const salaryNotes = [];
       if (serviceInfo.isPartial) salaryNotes.push(serviceInfo.statusText);
+
+      const start = new Date(emp.startDate);
+      const cur = new Date(currentMonth + '-01');
+      const monthsDiff = cur >= start ? ((cur.getFullYear() - start.getFullYear()) * 12 + (cur.getMonth() - start.getMonth())) : 0;
+      const raisePeriods = Math.floor(monthsDiff / 6);
+
+      const calcDetails = [
+        `• 計算基準：每日 8 小時、每月 30 日（240 小時）；固定薪資基準 NT$ ${fixedTotal.toLocaleString()} → 時薪約 NT$ ${hourlyRate.toFixed(1)}/hr`,
+        `• 本薪與調薪：原始底薪 NT$ ${Number(emp.baseSalary || 0).toLocaleString()} → 半年 1.5% 調薪 ${raisePeriods} 期後為 NT$ ${fullAdjustedSalary.toLocaleString()}；${serviceInfo.isPartial ? `在職比例 ${serviceInfo.workedDays}/30（${serviceInfo.statusText}）` : '全月在職（30/30）'}；${probationInfo.statusText || ''}`,
+        `• 跨月分開計算：差勤/請假/加班依「${cycleRange.label || currentMonth}」計薪區間結算（共 ${empAtt.length} 筆）；底薪、勞保、健保與勞退自提則依「${currentMonth}」曆月在職天數分開計算`,
+        `• 加班費倍率（精確分數）：平日（前2h 4/3倍、第3h起 5/3倍）、休息日（前2h 4/3倍、3-8h 5/3倍、9-12h 8/3倍）、國定假日（8h內加1日工資、9-10h 4/3倍、11-12h 5/3倍）；當日若有早上請假會先扣除後再算加班；請假扣款：事假全扣(14日/年)、普通病假半扣(30日/年內)、生理假半扣(1日/月，3日/年不併病假)、公假不扣`,
+        `• 勞/健保與自提：勞保級距 $${ins.laborBracket.toLocaleString()} (12.5%×20%：普通11.5%+就保1%${ins.isProrated ? '×比例' : ''})；健保級距 $${ins.healthBracket.toLocaleString()} (5.17%×30%×${1 + ins.depCount}人，${ins.isHealthBillable ? '月底在保計收' : '未滿月底免扣'})；勞退自提級距 $${ins.pensionBracket.toLocaleString()} × ${ins.pensionRatePercent}%${ins.isProrated ? '×比例' : ''}`,
+        `• 台積電加班規定檢核：${(() => { const tc = checkTsmcOvertimeCompliance(emp.id, currentMonth); return tc.warnings.length > 0 ? '⚠ ' + tc.warnings.join('；') : `✓ 本期累計加班 ${tc.monthlyOtHours}h（符合單日12h/單月46h上限）`; })()}`,
+        `• 差勤試算明細：${attLines.length > 0 ? attLines.join('；') : '本期無請假/加班紀錄'}`,
+        `• 加總（應給付總額）：底薪 $${adjustedSalary.toLocaleString()} + 伙食 $${food.toLocaleString()} + 職務 $${duty.toLocaleString()} + 獎金/津貼 $${totalBonus.toLocaleString()} + 加班費 $${overtimePay.toLocaleString()} = NT$ ${totalGross.toLocaleString()}`,
+        `• 總扣（應扣除總額）：請假扣款 $${leaveDeduction.toLocaleString()} + 勞保 $${ins.laborIns.toLocaleString()} + 健保 $${ins.healthIns.toLocaleString()} + 勞退自提 $${ins.pensionSelf.toLocaleString()} = NT$ ${totalDeduction.toLocaleString()}（實領：NT$ ${netPay.toLocaleString()}）`
+      ];
 
       currentPayslipContext = {
         emp,
@@ -2992,7 +3240,8 @@
           pensionSelfLabel: `勞工退休金自願提繳 (${ins.pensionRatePercent}%)`,
           pensionSelfText: `- ${ins.pensionSelf.toLocaleString()}${ins.isProrated ? ` (${serviceInfo.statusText})` : ''}`,
           totalDeductionText: `- ${totalDeduction.toLocaleString()}`,
-          netPayText: `NT$ ${netPay.toLocaleString()}`
+          netPayText: `NT$ ${netPay.toLocaleString()}`,
+          calcDetails
         }
       };
 
@@ -3003,7 +3252,7 @@
           : '加密 PDF 預設密碼：未填寫身分證字號，改用預設 0000';
       }
 
-      document.getElementById('ps_payPeriod').innerText = `計薪年月：${currentMonth}`;
+      document.getElementById('ps_payPeriod').innerText = `計薪年月：${currentMonth}（差勤區間：${cycleRange.label || currentMonth}）`;
       document.getElementById('ps_empCode').innerText = emp.code;
       document.getElementById('ps_empName').innerText = emp.name;
       document.getElementById('ps_idCard').innerText = maskText(emp.idCard, 'idCard');
@@ -3040,6 +3289,11 @@
 
       document.getElementById('ps_totalDeduction').innerText = currentPayslipContext.summary.totalDeductionText;
       document.getElementById('ps_netPay').innerText = currentPayslipContext.summary.netPayText;
+
+      const calcBodyEl = document.getElementById('ps_calcDetailsBody');
+      if (calcBodyEl) {
+        calcBodyEl.innerHTML = calcDetails.map(line => `<div>${line}</div>`).join('');
+      }
 
       document.getElementById('payslipModal').classList.remove('hidden');
       document.getElementById('payslipModal').classList.add('flex');
@@ -3145,7 +3399,7 @@
 
       const boxGap = 20;
       const boxW = (width - padX * 2 - boxGap) / 2;
-      const boxH = Math.max(320, 140 + (summary.bonusList ? summary.bonusList.length : 1) * 24);
+      const boxH = Math.max(290, 140 + (summary.bonusList ? summary.bonusList.length : 1) * 24);
       const leftBoxX = padX;
       const rightBoxX = padX + boxW + boxGap;
 
@@ -3226,28 +3480,46 @@
       ctx.textAlign = 'right';
       ctx.fillText(summary.totalDeductionText, rightBoxX + boxW - 14, y + boxH - 18);
 
-      y += boxH + 20;
+      y += boxH + 18;
 
       ctx.fillStyle = '#eef2ff';
-      ctx.fillRect(padX, y, width - padX * 2, 52);
+      ctx.fillRect(padX, y, width - padX * 2, 48);
       ctx.strokeStyle = '#c7d2fe';
-      ctx.strokeRect(padX, y, width - padX * 2, 52);
+      ctx.strokeRect(padX, y, width - padX * 2, 48);
 
       ctx.fillStyle = '#312e81';
       ctx.font = 'bold 15px "Microsoft JhengHei", "PingFang TC", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('實領金額 (NET PAY)：', padX + 18, y + 32);
+      ctx.fillText('實領金額 (NET PAY)：', padX + 18, y + 30);
       ctx.font = 'bold 20px "Microsoft JhengHei", "PingFang TC", sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText(summary.netPayText, width - padX - 18, y + 33);
-      y += 70;
+      ctx.fillText(summary.netPayText, width - padX - 18, y + 31);
+      y += 62;
+
+      if (summary.calcDetails && summary.calcDetails.length > 0) {
+        const detailBoxH = 128;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(padX, y, width - padX * 2, detailBoxH);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(padX, y, width - padX * 2, detailBoxH);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px "Microsoft JhengHei", "PingFang TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('計算薪資方式詳細資料', padX + 12, y + 18);
+        ctx.fillStyle = '#475569';
+        ctx.font = '10px "Microsoft JhengHei", "PingFang TC", sans-serif';
+        summary.calcDetails.forEach((line, idx) => {
+          ctx.fillText(String(line).slice(0, 96), padX + 12, y + 35 + idx * 15);
+        });
+        y += detailBoxH + 14;
+      }
 
       ctx.strokeStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.moveTo(padX, y);
       ctx.lineTo(width - padX, y);
       ctx.stroke();
-      y += 20;
+      y += 18;
 
       ctx.fillStyle = '#64748b';
       ctx.font = '11px "Microsoft JhengHei", "PingFang TC", sans-serif';
