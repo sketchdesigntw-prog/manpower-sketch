@@ -738,7 +738,7 @@
         </div>
 
         <div class="text-[10px] text-slate-500 space-y-1 pt-2 border-t">
-          <p>備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。</p>
+          <p>備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。加班費用按照台積電認列加班時數計算。</p>
           <p>新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費依規定於每月最後一日仍在職加保者方計收全月保費（當月月底前離職退保者不扣繳當月健保費）。</p>
         </div>
       </div>
@@ -3216,7 +3216,7 @@
         `• 跨月分開計算：差勤/請假/加班依「${cycleRange.label || currentMonth}」計薪區間結算（共 ${empAtt.length} 筆）；底薪、勞保、健保與勞退自提則依「${currentMonth}」曆月在職天數分開計算`,
         `• 加班費倍率（精確分數）：平日（前2h 4/3倍、第3h起 5/3倍）、休息日（前2h 4/3倍、3-8h 5/3倍、9-12h 8/3倍）、國定假日（8h內加1日工資、9-10h 4/3倍、11-12h 5/3倍）；當日若有早上請假會先扣除後再算加班；請假扣款：事假全扣(14日/年)、普通病假半扣(30日/年內)、生理假半扣(1日/月，3日/年不併病假)、公假不扣`,
         `• 勞/健保與自提：勞保級距 $${ins.laborBracket.toLocaleString()} (12.5%×20%：普通11.5%+就保1%${ins.isProrated ? '×比例' : ''})；健保級距 $${ins.healthBracket.toLocaleString()} (5.17%×30%×${1 + ins.depCount}人，${ins.isHealthBillable ? '月底在保計收' : '未滿月底免扣'})；勞退自提級距 $${ins.pensionBracket.toLocaleString()} × ${ins.pensionRatePercent}%${ins.isProrated ? '×比例' : ''}`,
-        `• 台積電加班規定檢核：${(() => { const tc = checkTsmcOvertimeCompliance(emp.id, currentMonth); return tc.warnings.length > 0 ? '⚠ ' + tc.warnings.join('；') : `✓ 本期累計加班 ${tc.monthlyOtHours}h（符合單日12h/單月46h上限）`; })()}`,
+        `• 台積電加班規定檢核：${(() => { const tc = checkTsmcOvertimeCompliance(emp.id, currentMonth); return tc.warnings.length > 0 ? '⚠ ' + tc.warnings.join('；') : `✓ 本期累計加班 ${tc.monthlyOtHours}h（符合單日12h/單月46h上限）`; })()}（加班費用按照台積電認列加班時數計算）`,
         `• 差勤試算明細：${attLines.length > 0 ? attLines.join('；') : '本期無請假/加班紀錄'}`,
         `• 加總（應給付總額）：底薪 $${adjustedSalary.toLocaleString()} + 伙食 $${food.toLocaleString()} + 職務 $${duty.toLocaleString()} + 獎金/津貼 $${totalBonus.toLocaleString()} + 加班費 $${overtimePay.toLocaleString()} = NT$ ${totalGross.toLocaleString()}`,
         `• 總扣（應扣除總額）：請假扣款 $${leaveDeduction.toLocaleString()} + 勞保 $${ins.laborIns.toLocaleString()} + 健保 $${ins.healthIns.toLocaleString()} + 勞退自提 $${ins.pensionSelf.toLocaleString()} = NT$ ${totalDeduction.toLocaleString()}（實領：NT$ ${netPay.toLocaleString()}）`
@@ -3524,7 +3524,7 @@
       ctx.fillStyle = '#64748b';
       ctx.font = '11px "Microsoft JhengHei", "PingFang TC", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。', padX, y);
+      ctx.fillText('備註：本薪資單係依據勞動基準法規定開立，計算基準每日以 8 小時，每月以 30 日（240 小時）計。加班費用按照台積電認列加班時數計算。', padX, y);
       y += 18;
       ctx.fillText('新進與離職結算說明：若遇當月到職或離職，底薪、固定津貼、勞保自負額與勞退自提自動依在職天數比例按日計算；健保費於月底仍在職加保者方計收。', padX, y);
 
